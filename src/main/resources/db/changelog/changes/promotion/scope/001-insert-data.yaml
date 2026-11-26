@@ -10,3 +10,31 @@ databaseChangeLog:
               - column: { name: title, value: 'Item' }
               - column: { name: code, value: 'PRODUCT' }
               - column: { name: description, value: 'Specifies the promotion should be evaluated on items.' }
+
+  - changeSet:
+      id: 1785177096863-2
+      author: Mr.Arc-T
+      changes:
+        - insert:
+            schemaName: promotion
+            tableName: scopes
+            columns:
+              - column: { name: title, value: 'Cart' }
+              - column: { name: code, value: 'CART' }
+              - column: { name: description, value: 'Specifies the promotion should be evaluated on cart level.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: scopes
+            columns:
+              - column: { name: title, value: 'Service Offering' }
+              - column: { name: code, value: 'SERVICE_OFFERING' }
+              - column: { name: description, value: 'Specifies the promotion should be evaluated on services.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: scopes
+            columns:
+              - column: { name: title, value: 'User' }
+              - column: { name: code, value: 'USER' }
+              - column: { name: description, value: 'Specifies the promotion should be evaluated on user level.' }

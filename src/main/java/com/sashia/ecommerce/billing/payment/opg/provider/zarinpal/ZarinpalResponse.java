@@ -12,6 +12,10 @@ public record ZarinpalResponse(
         Object errors
 ) {
 
+    public boolean isSuccess() {
+        return data != null && data.code() != null && data.code() == 100;
+    }
+
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Data(
             Integer code,
@@ -23,9 +27,5 @@ public record ZarinpalResponse(
             String cardHash,
             String cardPan
     ) {
-    }
-
-    public boolean isSuccess() {
-        return data != null && data.code() != null && data.code() == 100;
     }
 }

@@ -5,11 +5,7 @@ import com.sashia.ecommerce.catalog.item.ItemVariantResponse;
 import com.sashia.ecommerce.catalog.item.dto.ItemSummaryResponse;
 import com.sashia.ecommerce.ordering.order.dto.CheckoutRequest;
 import com.sashia.ecommerce.ordering.order.dto.ItemDeliveryDto;
-import com.sashia.shared.BaseControllerTest;
-import com.sashia.shared.Language;
-import com.sashia.shared.TestWithLocale;
-import com.sashia.shared.WithSashiaUser;
-import org.junit.jupiter.api.Disabled;
+import com.sashia.shared.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -50,14 +46,14 @@ class OrderControllerTest extends BaseControllerTest {
     private static final String RECEIVER_EMAIL = "hajivandtaha@gmail.com";
     private static final String DELIVERY_ADDRESS = "test address";
 
-    // ============================== POST /orders ==============================
+    /* ********************************* POST /orders ********************************* */
 
     @Nested
     @DisplayName("POST " + BASE_URL)
     class CreateOrder {
 
         @Test
-        @WithSashiaUser(authorities = "CREATE_ORDER")
+        @WithDefaultUser(authorities = "CREATE_ORDER")
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @DisplayName("Should create order and return 201 with location header")
         void shouldCreateOrderWithoutPromotion() throws Exception {
@@ -81,7 +77,7 @@ class OrderControllerTest extends BaseControllerTest {
         }
 
         @TestWithLocale
-        @WithSashiaUser(authorities = "CREATE_ORDER")
+        @WithDefaultUser(authorities = "CREATE_ORDER")
         @DisplayName("Should return 404 when delivery option does not exist")
         void shouldReturnNotFound_whenDeliveryOptionDoesNotExist(Language language) throws Exception {
             CheckoutRequest request = new CheckoutRequest(
@@ -101,7 +97,7 @@ class OrderControllerTest extends BaseControllerTest {
         }
 
         @TestWithLocale
-        @WithSashiaUser(authorities = "CREATE_ORDER")
+        @WithDefaultUser(authorities = "CREATE_ORDER")
         @DisplayName("Should return 404 when item variant does not exist")
         void shouldReturnNotFound_whenItemVariantDoesNotExist(Language language) throws Exception {
             CheckoutRequest request = new CheckoutRequest(
@@ -121,7 +117,7 @@ class OrderControllerTest extends BaseControllerTest {
         }
 
         @TestWithLocale
-        @WithSashiaUser(authorities = "CREATE_ORDER")
+        @WithDefaultUser(authorities = "CREATE_ORDER")
         @DisplayName("Should return error when requested quantity exceeds stock")
         void shouldReturnError_whenStockExceeded(Language language) throws Exception {
             // Variant 3 stock = 1; request qty 2
@@ -136,14 +132,12 @@ class OrderControllerTest extends BaseControllerTest {
                             .locale(language.getLocale())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(request)))
-                    // BusinessRuleException not mapped yet in GlobalExceptionHandler
-                    .andExpect(status().isInternalServerError())
+                    .andExpect(status().isUnprocessableContent())
                     .andDo(print());
         }
 
         @Test
-        @Disabled("TODO: Add jakarta validation on CheckoutRequest and handler for empty body")
-        @WithSashiaUser(authorities = "CREATE_ORDER")
+        @WithDefaultUser(authorities = "CREATE_ORDER")
         @DisplayName("Should return 400 when request body is empty")
         void shouldReturnBadRequest_whenRequestBodyEmpty() throws Exception {
             mockMvc().perform(post(BASE_URL)
@@ -152,8 +146,7 @@ class OrderControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @Disabled("TODO: Add jakarta validation annotations on CheckoutRequest fields")
-        @WithSashiaUser(authorities = "CREATE_ORDER")
+        @WithDefaultUser(authorities = "CREATE_ORDER")
         @DisplayName("Should return 400 when required fields are missing")
         void shouldReturnBadRequest_whenRequiredFieldsMissing() throws Exception {
             CheckoutRequest request = new CheckoutRequest(null, null, null, null, null, null);
@@ -165,14 +158,13 @@ class OrderControllerTest extends BaseControllerTest {
         }
     }
 
-    // ============================== GET /orders ==============================
+    /* ********************************** GET /orders ********************************* */
 
     @Nested
     @DisplayName("GET " + BASE_URL)
     class GetAllOrders {
 
         @Test
-        @Disabled("TODO: Implement OrderService.getAll before enabling")
         @WithMockUser(authorities = "READ_ALL_ORDERS")
         @DisplayName("Should return all orders with status 200")
         void shouldReturnAllOrders() throws Exception {
@@ -192,7 +184,6 @@ class OrderControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @Disabled("TODO: Implement OrderService.getAll and OrderSearchDTO filters")
         @WithMockUser(authorities = "READ_ALL_ORDERS")
         @DisplayName("Should support pagination parameters")
         void shouldSupportPagination() throws Exception {
@@ -206,15 +197,14 @@ class OrderControllerTest extends BaseControllerTest {
         }
     }
 
-    // ============================== GET /orders/me ==============================
+    /* ******************************** GET /orders/me ******************************** */
 
     @Nested
     @DisplayName("GET " + BASE_URL + "/me")
     class GetMyOrders {
 
         @Test
-        @Disabled("TODO: Implement OrderService.getAll (mine) before enabling")
-        @WithSashiaUser(authorities = "READ_MY_ORDERS")
+        @WithDefaultUser(authorities = "READ_MY_ORDERS")
         @DisplayName("Should return current user orders with status 200")
         void shouldReturnMyOrders() throws Exception {
             mockMvc().perform(get(BASE_URL + "/me")
@@ -233,7 +223,7 @@ class OrderControllerTest extends BaseControllerTest {
         }
     }
 
-    // ============================== FIXTURES ==============================
+    /* ********************************** FIXTURES ************************************ */
 
     private static ItemDeliveryDto delivery() {
         return new ItemDeliveryDto(

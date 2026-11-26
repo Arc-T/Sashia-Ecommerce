@@ -4,6 +4,7 @@ import com.sashia.ecommerce.billing.payment.opg.dto.PaymentInitiateRequest;
 import com.sashia.ecommerce.billing.payment.opg.provider.zarinpal.ZarinpalGateway;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -11,7 +12,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
 @Tag("integration")
-//@EnabledIfEnvironmentVariable(named = "ZARINPAL_SANDBOX_MERCHANT_ID", matches = ".+")
+@EnabledIfEnvironmentVariable(named = "ZARINPAL_SANDBOX_MERCHANT_ID", matches = ".+")
 class ZarinpalGatewayTest {
 
     @Autowired

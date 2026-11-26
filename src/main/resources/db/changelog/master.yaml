@@ -27,7 +27,11 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/identity/address/001-create-table.yaml
   - include:
+      file: db/changelog/changes/identity/address/002-add-deleted-at.yaml
+  - include:
       file: db/changelog/changes/shop/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/shop/member/001-create-table.yaml
   - include:
       file: db/changelog/changes/ordering/delivery/option/001-create-table.yaml
   - include:
@@ -75,9 +79,13 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/promotion/coupon/001-create-table.yaml
   - include:
+      file: db/changelog/changes/promotion/buyxgety/001-create-table.yaml
+  - include:
       file: db/changelog/changes/ordering/order/status/001-create-table.yaml
   - include:
       file: db/changelog/changes/ordering/order/status/001-insert-data.yaml
+  - include:
+      file: db/changelog/changes/ordering/order/status/002-insert-missing-statuses.yaml
   - include:
       file: db/changelog/changes/ordering/order/001-create-table.yaml
   - include:
@@ -85,7 +93,11 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/ordering/order/item/001-create-table.yaml
   - include:
+      file: db/changelog/changes/ordering/order/details/001-create-table.yaml
+  - include:
       file: db/changelog/changes/ordering/order/transaction/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/ordering/order/promotion/001-create-table.yaml
   - include:
       file: db/changelog/changes/ordering/wishlist/001-create-table.yaml
   - include:
@@ -116,6 +128,8 @@ databaseChangeLog:
       file: db/changelog/changes/notification/sms/status/001-create-table.yaml
   - include:
       file: db/changelog/changes/notification/sms/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/notification/sms/002-add-provider.yaml
   - include:
       file: db/changelog/changes/platform/event-publication/001-create-table.yaml
   ######################################## DATA ##########################################

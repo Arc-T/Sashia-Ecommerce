@@ -5,10 +5,6 @@ import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.multipart.MultipartFile;
 
-/**
- * Multipart form. {@code resourceType} and {@code resourceId} are optional but must be sent together:
- * leave them out while the resource does not exist yet (product being created).
- */
 public record MediaUploadRequest(
         MultipartFile[] files,
         @Nullable MediaResourceType resourceType,

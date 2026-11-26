@@ -2,10 +2,14 @@ package com.sashia.ecommerce.promotion.target;
 
 import com.sashia.ecommerce.promotion.Promotion;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "targets", schema = "promotion")
 public class Target {
@@ -23,39 +27,5 @@ public class Target {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Promotion promotion;
-
-    /* ****************************** GETTER & SETTERS ******************************** */
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Long getReferenceId() {
-        return referenceId;
-    }
-
-    public void setReferenceId(Long referenceId) {
-        this.referenceId = referenceId;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Promotion getPromotion() {
-        return promotion;
-    }
-
-    public void setPromotion(Promotion promotion) {
-        this.promotion = promotion;
-    }
 
 }

@@ -24,6 +24,7 @@ import java.util.Map;
 @ConfigurationProperties(prefix = "payment.gateways.zarinpal")
 public class ZarinpalGateway extends AbstractPaymentGateway {
 
+    private final RestClient restClient;
     private String merchantId;
     private String requestUrl;
     private String verifyUrl;
@@ -31,8 +32,6 @@ public class ZarinpalGateway extends AbstractPaymentGateway {
     private String callbackUrl;
     private String currency;
     private boolean sandbox;
-
-    private final RestClient restClient;
 
     public ZarinpalGateway(RestClient.Builder restClientBuilder) {
         this.restClient = restClientBuilder.build();

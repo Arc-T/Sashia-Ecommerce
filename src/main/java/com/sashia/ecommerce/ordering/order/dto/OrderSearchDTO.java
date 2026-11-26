@@ -1,4 +1,9 @@
 package com.sashia.ecommerce.ordering.order.dto;
 
-public record OrderSearchDTO() {
+import org.jspecify.annotations.Nullable;
+
+public record OrderSearchDTO(
+        @Nullable OrderStatusType status,
+        @Nullable String orderNumber
+) {
 }

@@ -7,22 +7,24 @@ import com.sashia.ecommerce.catalog.tag.dto.TagResponse;
 import com.sashia.ecommerce.catalog.tag.dto.TagSearchRequest;
 import com.sashia.ecommerce.catalog.tag.dto.TagUpdateRequest;
 import com.sashia.shared.exception.ResourceNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class TagServiceImpl implements TagService {
 
     private final TagRepository tagRepository;
-
-    public TagServiceImpl(TagRepository tagRepository) {
-        this.tagRepository = tagRepository;
-    }
 
     @Override
     @Transactional
@@ -39,6 +41,18 @@ public class TagServiceImpl implements TagService {
     public Page<TagResponse> readAll(TagSearchRequest search, Pageable pageable) {
         return tagRepository.findAll(TagSpecification.hasName(search.name()), pageable)
                 .map(TagMapper::toDTO);
+    }
+
+    @Override
+    public Set<Tag> findAllByIds(Set<Long> ids) {
+        if (CollectionUtils.isEmpty(ids)) {
+            return new LinkedHashSet<>();
+        }
+        List<Tag> tags = tagRepository.findAllById(ids);
+        if (tags.size() != ids.size()) {
+            throw new ResourceNotFoundException("tag.not.found");
+        }
+        return new LinkedHashSet<>(tags);
     }
 
     @Override

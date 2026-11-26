@@ -31,6 +31,4 @@ public class AttributeValue {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Attribute attribute;
 
-    /* ****************************** GETTER & SETTERS ******************************** */
-
 }

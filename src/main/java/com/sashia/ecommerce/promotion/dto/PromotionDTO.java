@@ -8,12 +8,5 @@ public record PromotionDTO(
         LocalDateTime validFrom,
         LocalDateTime validUntil,
         String description
-        // ********************** RELATIONS **********************
-//        TargetTypeCode targetType,
-//        DiscountDTO discount,
-//        ScopeCode scope,
-//        TypeCode type,
-//        List<TargetDTO> targets,
-//        List<ConditionDTO> conditions
 ) {
 }

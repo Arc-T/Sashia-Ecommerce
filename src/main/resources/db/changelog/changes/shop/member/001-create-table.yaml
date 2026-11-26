@@ -1,0 +1,77 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785200003000-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: shop
+            tableName: shop_members
+            remarks: Stores shop staff memberships linking shops and users.
+            columns:
+              - column:
+                  name: id
+                  type: ${id.type}
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: shop_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: user_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: description
+                  type: ${description.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: created_at
+                  type: ${timestamp_value.type}
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: ${timestamp_value.type}
+                  constraints:
+                    nullable: true
+
+        - addPrimaryKey:
+            schemaName: shop
+            tableName: shop_members
+            columnNames: id
+            constraintName: pk_shop_members
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: shop
+            baseTableName: shop_members
+            baseColumnNames: shop_id
+            referencedTableSchemaName: shop
+            referencedTableName: shops
+            referencedColumnNames: id
+            constraintName: fk_shop_members_shop
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: shop
+            baseTableName: shop_members
+            baseColumnNames: user_id
+            referencedTableSchemaName: identity
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_shop_members_user
+
+        - addUniqueConstraint:
+            schemaName: shop
+            tableName: shop_members
+            columnNames: shop_id, user_id
+            constraintName: uk_shop_members_shop_user

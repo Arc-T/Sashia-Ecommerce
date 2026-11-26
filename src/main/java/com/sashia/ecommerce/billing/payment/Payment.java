@@ -42,14 +42,12 @@ public class Payment {
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-    /* ******************************** FOREIGN-KEY RELATIONS **************************************/
+    /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
     @ManyToOne(fetch = FetchType.LAZY)
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Order order;
-
-    /* **************************** GETTER & SETTERS **********************************/
 
 }

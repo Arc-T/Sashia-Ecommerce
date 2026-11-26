@@ -10,8 +10,7 @@ spring:
     import: classpath:bank/zarinpal.yaml
 
   datasource:
-    url: jdbc:h2:mem:test_db;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
-    type: org.springframework.jdbc.datasource.DriverManagerDataSource
+    url: jdbc:h2:mem:test_db;MODE=MySQL
     username: root
     password: 1234
 
@@ -49,7 +48,6 @@ spring:
 
   liquibase:
     enabled: true
-    #    drop-first: true
     ui-service: console
     change-log: classpath:db/changelog/test-master.yml
 
@@ -77,3 +75,21 @@ logging:
 sashia:
   media:
     root: ${java.io.tmpdir}/sashia-media-test
+  notification:
+    sms:
+      default-provider: MOCK
+    email:
+      default-provider: MOCK
+  security:
+    otp:
+      code-length: 6
+      ttl-seconds: 120
+      resend-cooldown-seconds: 60
+      max-attempts: 5
+      pepper: test-otp-pepper
+    jwt:
+      secret: ${JWT_SECRET:ZjJlOGM0ZDliN2E1ZjNlNmMyZDhiNGE5ZjdlNWMzZDZiOGEyZjllN2M0ZDFiNmE4ZjNlNWM5ZDdiMmE0ZjhlNmMzZDliNWE3ZjJlNGM4ZDZiM2E5ZjVlN2MyZDRiOGE2ZjNlOWM1ZDdiMWE0ZjhlNmMyZDliN2E1ZjNlOGM0ZDZiMmE5ZjdlNWMzZDhiNmE0ZjJlOWM3ZDViM2E4ZjZlNGMyZDliN2E1ZjNlOGM2ZDQ=}
+      issuer: https://sashia.dev
+      audience: sashia-ecommerce
+      access-token-ttl-seconds: 3600
+      remember-me-ttl-seconds: 2592000

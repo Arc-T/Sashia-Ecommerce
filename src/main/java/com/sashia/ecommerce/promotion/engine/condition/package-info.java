@@ -1,2 +1,3 @@
-package com.sashia.ecommerce.promotion.engine.condition;
+@org.springframework.modulith.NamedInterface("condition")
 
+package com.sashia.ecommerce.promotion.engine.condition;

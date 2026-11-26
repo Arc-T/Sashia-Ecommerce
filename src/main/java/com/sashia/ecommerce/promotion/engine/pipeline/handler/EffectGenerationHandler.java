@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  * storing them in the {@link PromotionContext}.
  */
 @Component
-@Order(value = 4)
+@Order(value = 5)
 public class EffectGenerationHandler implements PromotionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(EffectGenerationHandler.class);

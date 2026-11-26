@@ -12,7 +12,7 @@ import com.sashia.ecommerce.ordering.order.OrderService;
 import com.sashia.ecommerce.ordering.order.dto.CheckoutRequest;
 import com.sashia.ecommerce.ordering.order.dto.ItemDeliveryDto;
 import com.sashia.shared.BaseControllerTest;
-import com.sashia.shared.WithSashiaUser;
+import com.sashia.shared.WithDefaultUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -63,14 +63,14 @@ class PaymentControllerTest extends BaseControllerTest {
         when(gatewayRegistry.get(any(PaymentGatewayType.class))).thenReturn(paymentGateway);
     }
 
-    // ============================== POST /payments/initiate ==============================
+    /* ***************************** POST /payments/initiate ************************** */
 
     @Nested
     @DisplayName("POST " + BASE_URL + "/initiate")
     class InitiatePayment {
 
         @Test
-        @WithSashiaUser(authorities = "CREATE_PAYMENT")
+        @WithDefaultUser(authorities = "CREATE_PAYMENT")
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @DisplayName("Should initiate payment and return authority + redirectUrl")
         void shouldInitiatePayment() throws Exception {
@@ -107,7 +107,7 @@ class PaymentControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @WithSashiaUser(authorities = "CREATE_PAYMENT")
+        @WithDefaultUser(authorities = "CREATE_PAYMENT")
         @DisplayName("Should return 404 when order does not exist")
         void shouldReturnNotFound_whenOrderDoesNotExist() throws Exception {
             InitiatePaymentApiRequest body = new InitiatePaymentApiRequest(
@@ -120,7 +120,7 @@ class PaymentControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @WithSashiaUser(authorities = "CREATE_PAYMENT")
+        @WithDefaultUser(authorities = "CREATE_PAYMENT")
         @DisplayName("Should return 400 when required fields are missing")
         void shouldReturnBadRequest_whenRequiredFieldsMissing() throws Exception {
             InitiatePaymentApiRequest body = new InitiatePaymentApiRequest(
@@ -133,14 +133,14 @@ class PaymentControllerTest extends BaseControllerTest {
         }
     }
 
-    // ============================== POST /payments/verify ==============================
+    /* ****************************** POST /payments/verify *************************** */
 
     @Nested
     @DisplayName("POST " + BASE_URL + "/verify")
     class VerifyPayment {
 
         @Test
-        @WithSashiaUser(authorities = {"CREATE_PAYMENT", "VERIFY_PAYMENT"})
+        @WithDefaultUser(authorities = {"CREATE_PAYMENT", "VERIFY_PAYMENT"})
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @DisplayName("Should verify payment, mark PAID, and transition order status")
         void shouldVerifyPaymentSuccessfully() throws Exception {
@@ -175,7 +175,7 @@ class PaymentControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @WithSashiaUser(authorities = "VERIFY_PAYMENT")
+        @WithDefaultUser(authorities = "VERIFY_PAYMENT")
         @DisplayName("Should return 404 when authority is unknown")
         void shouldReturnNotFound_whenAuthorityUnknown() throws Exception {
             VerifyPaymentApiRequest body = new VerifyPaymentApiRequest(
@@ -192,7 +192,7 @@ class PaymentControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @WithSashiaUser(authorities = {"CREATE_PAYMENT", "VERIFY_PAYMENT"})
+        @WithDefaultUser(authorities = {"CREATE_PAYMENT", "VERIFY_PAYMENT"})
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @DisplayName("Should return FAILED when gateway rejects payment")
         void shouldReturnFailed_whenGatewayRejects() throws Exception {
@@ -224,14 +224,14 @@ class PaymentControllerTest extends BaseControllerTest {
         }
     }
 
-    // ============================== GET /payments/callback ==============================
+    /* ***************************** GET /payments/callback *************************** */
 
     @Nested
     @DisplayName("GET " + BASE_URL + "/callback")
     class PaymentCallback {
 
         @Test
-        @WithSashiaUser(authorities = "CREATE_PAYMENT")
+        @WithDefaultUser(authorities = "CREATE_PAYMENT")
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @DisplayName("Should verify via callback when Status=OK")
         void shouldVerifyViaCallback_whenStatusOk() throws Exception {
@@ -268,14 +268,14 @@ class PaymentControllerTest extends BaseControllerTest {
         }
     }
 
-    // ============================== GET /payments/{id} ==============================
+    /* ******************************* GET /payments/{id} ***************************** */
 
     @Nested
     @DisplayName("GET " + BASE_URL + "/{id}")
     class GetPayment {
 
         @Test
-        @WithSashiaUser(authorities = {"CREATE_PAYMENT", "READ_PAYMENT"})
+        @WithDefaultUser(authorities = {"CREATE_PAYMENT", "READ_PAYMENT"})
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @DisplayName("Should return payment when id exists")
         void shouldReturnPayment_whenIdExists() throws Exception {
@@ -297,7 +297,7 @@ class PaymentControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @WithSashiaUser(authorities = "READ_PAYMENT")
+        @WithDefaultUser(authorities = "READ_PAYMENT")
         @DisplayName("Should return 404 when payment id does not exist")
         void shouldReturnNotFound_whenIdDoesNotExist() throws Exception {
             mockMvc().perform(get(BASE_URL + "/{id}", 0L)
@@ -306,7 +306,7 @@ class PaymentControllerTest extends BaseControllerTest {
         }
     }
 
-    // ============================== FIXTURES ==============================
+    /* ********************************** FIXTURES ************************************ */
 
     private Long createPendingOrder() {
         return orderService.create(checkoutRequest());

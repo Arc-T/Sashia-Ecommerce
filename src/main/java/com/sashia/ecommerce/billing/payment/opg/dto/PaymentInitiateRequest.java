@@ -1,6 +1,7 @@
 package com.sashia.ecommerce.billing.payment.opg.dto;
 
 import com.sashia.ecommerce.billing.payment.opg.PaymentGatewayType;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -9,9 +10,9 @@ import org.jspecify.annotations.Nullable;
  * Provider-agnostic request to start a payment at a gateway.
  */
 public record PaymentInitiateRequest(
-        @NonNull PaymentGatewayType gatewayType,
-        @NonNull Long orderId,
-        @NonNull @Positive Long amount,
+        @NotNull(message = "{payment.gateway.required}") @NonNull PaymentGatewayType gatewayType,
+        @NotNull(message = "{payment.orderId.required}") @NonNull Long orderId,
+        @NotNull(message = "{payment.amount.required}") @NonNull @Positive Long amount,
         @Nullable String description,
         @Nullable String callbackUrl,
         @Nullable String mobile,

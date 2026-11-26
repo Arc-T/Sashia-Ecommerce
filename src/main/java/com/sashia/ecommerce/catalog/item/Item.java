@@ -16,10 +16,11 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-@Setter
 @Getter
+@Setter
 @Entity
 @Table(name = "items", schema = "catalog")
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
 public class Item {
 
     @Id
@@ -39,7 +40,7 @@ public class Item {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @SoftDelete(strategy = SoftDeleteType.TIMESTAMP)
+    @Column(name = "deleted_at", insertable = false, updatable = false)
     private LocalDateTime deletedAt;
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
@@ -52,12 +53,13 @@ public class Item {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "item_tags",
+            schema = "catalog",
             joinColumns = @JoinColumn(name = "item_id"),
             inverseJoinColumns = @JoinColumn(name = "tag_id")
     )
     private Set<Tag> tags = new LinkedHashSet<>();
 
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "item")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ItemVariant> itemVariants = new LinkedHashSet<>();
 
     /* *********************************** HELPERS ************************************ */
@@ -72,7 +74,5 @@ public class Item {
         variant.setItem(this);
         itemVariants.add(variant);
     }
-
-    /* ****************************** GETTER & SETTERS ******************************** */
 
 }

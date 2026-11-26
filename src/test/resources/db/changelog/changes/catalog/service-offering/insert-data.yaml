@@ -1,0 +1,38 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785200002000-1
+      author: Mr.Arc-T
+      changes:
+        - insert:
+            schemaName: catalog
+            tableName: item_variants
+            columns:
+              - column: { name: item_id, valueNumeric: '7' }
+              - column: { name: currency, value: 'IRR' }
+              - column: { name: unit_price, valueNumeric: '50000' }
+              - column: { name: stock, valueNumeric: '1' }
+              - column: { name: status, value: 'MARKETABLE' }
+
+        - insert:
+            schemaName: catalog
+            tableName: service_offerings
+            columns:
+              - column: { name: id, valueNumeric: '5' }
+              - column: { name: name, value: 'Website Performance Audit' }
+              - column: { name: description, value: 'Full performance audit' }
+
+        - insert:
+            schemaName: catalog
+            tableName: service_offerings
+            columns:
+              - column: { name: id, valueNumeric: '6' }
+              - column: { name: name, value: 'Spring Boot Architecture Review' }
+              - column: { name: description, value: 'Architecture review service' }
+
+        - insert:
+            schemaName: catalog
+            tableName: service_offerings
+            columns:
+              - column: { name: id, valueNumeric: '7' }
+              - column: { name: name, value: 'اسنپ' }
+              - column: { name: description, value: 'پیک سریع اسنپ' }

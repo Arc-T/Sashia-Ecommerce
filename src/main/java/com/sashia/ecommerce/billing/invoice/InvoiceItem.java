@@ -7,9 +7,9 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-@Entity
 @Getter
 @Setter
+@Entity
 @Table(name = "invoice_items", schema = "billing")
 public class InvoiceItem {
 
@@ -46,5 +46,4 @@ public class InvoiceItem {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Invoice invoice;
 
-    /* ****************************** GETTER & SETTERS ******************************** */
 }

@@ -8,53 +8,60 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Public API of the media module.
- *
- * <p>Typical flow for other modules (e.g. product):</p>
- * <ol>
- *     <li>the client uploads files with {@link #uploadDrafts(MediaUploadRequest)} and receives media ids;</li>
- *     <li>the client sends those ids together with the product form;</li>
- *     <li>the product service calls {@link #sync(MediaResourceType, Long, List)} to make them permanent.</li>
- * </ol>
+ * Application service for uploading, serving, associating, and deleting stored media assets.
  */
 public interface MediaService {
 
-    // ================================ UPLOAD ================================
+    /**
+     * Validate, store, and register one or more uploaded media files.
+     */
+    List<MediaResponse> upload(MediaUploadRequest request);
 
-    /** Stores the files as drafts owned by the current user. All files are validated before any is stored. */
-    List<MediaResponse> uploadDrafts(MediaUploadRequest request);
+    /**
+     * Upload media assets initially in draft state prior to resource association.
+     */
+    default List<MediaResponse> uploadDrafts(MediaUploadRequest request) {
+        return upload(request);
+    }
 
-    // ================================ READ ================================
-
-    /** Search over everything (all owners, all statuses). */
+    /**
+     * Search stored media records with pagination.
+     */
     Page<MediaResponse> readAll(Pageable pageable, MediaSearchRequest search);
 
-    /** Drafts of the current user, optionally limited to one resource. */
-    List<MediaResponse> readOwnDrafts(MediaResourceType resourceType, Long resourceId);
-
-    /** Empty when the media does not exist or the current user is not allowed to see it. */
+    /**
+     * Read media metadata by identifier.
+     */
     Optional<MediaResponse> read(Long id);
 
-    /** Saved media of a resource, ordered. Public data. */
+    /**
+     * List all media assets attached to a given domain resource, ordered for display.
+     */
     List<MediaResponse> readByResource(MediaResourceType resourceType, Long resourceId);
 
-    /** Bytes + headers data for the file endpoint. Drafts are only visible to their owner or a manager. */
+    /**
+     * Load binary content and metadata for serving a media asset by its public slug.
+     */
     MediaContent loadContent(String slug);
 
-    // ================================ WRITE ================================
-
+    /**
+     * Update media metadata such as display order, alt/description, or attachment state.
+     */
     void update(Long id, MediaUpdateRequest request);
 
     /**
-     * Makes {@code mediaIds} the exact, ordered media list of the resource:
-     * listed drafts become SAVED, saved media that are not listed are deleted, order follows the list.
-     * Authorization of the caller over the <em>resource</em> is the caller's responsibility.
+     * Synchronize the ordered set of media identifiers attached to a given resource.
      */
     List<MediaResponse> sync(MediaResourceType resourceType, Long resourceId, List<Long> mediaIds);
 
+    /**
+     * Delete a single media asset by identifier.
+     */
     void delete(Long id);
 
-    /** Deletes every media of a resource (e.g. when a product is removed). */
+    /**
+     * Delete all media assets linked to the specified domain resource.
+     */
     void deleteByResource(MediaResourceType resourceType, Long resourceId);
 
 }

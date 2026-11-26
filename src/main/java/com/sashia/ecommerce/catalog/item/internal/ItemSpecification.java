@@ -5,11 +5,16 @@ import com.sashia.ecommerce.catalog.item.dto.ItemType;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
-public class ItemSpecification {
+public final class ItemSpecification {
+
+    private ItemSpecification() {
+    }
 
     public static Specification<Item> bySearch(ItemSearchRequest request) {
         return Specification
-                .where(hasType(request.getItemType()));
+                .where(hasType(request.getItemType()))
+                .and(hasCategory(request.getCategoryId()))
+                .and(titleContains(request.getName()));
     }
 
     private static Specification<Item> hasType(ItemType type) {
@@ -21,7 +26,7 @@ public class ItemSpecification {
         return (root, _, cb) ->
                 categoryId == null
                         ? null
-                        : cb.equal(root.get("categoryId"), categoryId);
+                        : cb.equal(root.get("category").get("id"), categoryId);
     }
 
     private static Specification<Item> titleContains(String search) {

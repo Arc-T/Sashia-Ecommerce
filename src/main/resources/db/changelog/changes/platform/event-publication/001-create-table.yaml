@@ -20,13 +20,13 @@ databaseChangeLog:
 
               - column:
                   name: event_type
-                  type: ${short_text.type}
+                  type: ${medium_text.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: listener_id
-                  type: ${short_text.type}
+                  type: ${medium_text.type}
                   constraints:
                     nullable: false
 

@@ -7,6 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Getter
@@ -29,7 +30,7 @@ public class Role {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    /* ******************************** TABLE RELATIONS **************************************/
+    /* ******************************* TABLE RELATIONS ******************************** */
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -38,8 +39,6 @@ public class Role {
             joinColumns = @JoinColumn(name = "role_id"),
             inverseJoinColumns = @JoinColumn(name = "permission_id")
     )
-    private Set<Permission> permissions;
-
-    /* **************************** GETTER & SETTERS **********************************/
+    private Set<Permission> permissions = new LinkedHashSet<>();
 
 }

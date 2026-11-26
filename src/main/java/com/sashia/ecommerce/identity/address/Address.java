@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "addresses", schema = "identity")
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
 public class Address {
 
     @Id
@@ -34,18 +35,16 @@ public class Address {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @SoftDelete(strategy = SoftDeleteType.TIMESTAMP)
+    @Column(name = "deleted_at", insertable = false, updatable = false)
     private LocalDateTime deletedAt;
 
-    /* **************************** FOREIGN-KEY RELATIONS **********************************/
+    /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Province province;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private User user;
-
-    /* **************************** GETTER & SETTERS **********************************/
 
     public Long id() {
         return id;

@@ -3,6 +3,7 @@ package com.sashia.ecommerce.catalog.attribute.internal;
 import com.sashia.ecommerce.catalog.attribute.AttributeService;
 import com.sashia.ecommerce.catalog.attribute.dto.*;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -12,16 +13,11 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping(path = "/attributes")
 class AttributeController {
 
     private final AttributeService attributeService;
-
-    AttributeController(AttributeService attributeService) {
-        this.attributeService = attributeService;
-    }
-
-    // ================================ GET ================================
 
     @GetMapping
     @PreAuthorize("hasAuthority('READ_ALL_ATTRIBUTES')")
@@ -35,25 +31,12 @@ class AttributeController {
         return ResponseEntity.of(attributeService.read(id));
     }
 
-    // ================================ POST ================================
-
     @PostMapping
     @PreAuthorize("hasAuthority('CREATE_ATTRIBUTE')")
     ResponseEntity<AttributeResponse> create(@RequestBody @Valid AttributeCreateRequest attribute) {
         return ResponseEntity.created(URI.create("/attributes/" + attributeService.create(attribute)))
                 .build();
     }
-
-    // ================================ DELETE ================================
-
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('DELETE_ATTRIBUTE')")
-    ResponseEntity<?> delete(@PathVariable Long id) {
-        attributeService.delete(id);
-        return ResponseEntity.noContent().build();
-    }
-
-    // ================================ PUT ================================
 
     @PutMapping(value = "/{id}")
     @PreAuthorize("hasAuthority('UPDATE_ATTRIBUTE')")
@@ -62,7 +45,14 @@ class AttributeController {
         return ResponseEntity.noContent().build();
     }
 
-    // ################################## ATTRIBUTE TYPES ##################################
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('DELETE_ATTRIBUTE')")
+    ResponseEntity<?> delete(@PathVariable Long id) {
+        attributeService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /* ******************************* ATTRIBUTE TYPES ******************************** */
 
     @GetMapping("/types")
     @PreAuthorize("hasAuthority('READ_ALL_ATTRIBUTE_TYPES')")

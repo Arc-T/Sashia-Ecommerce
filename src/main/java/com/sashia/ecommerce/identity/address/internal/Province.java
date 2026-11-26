@@ -1,10 +1,14 @@
 package com.sashia.ecommerce.identity.address.internal;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "provinces", schema = "identity")
 public class Province {
@@ -17,31 +21,5 @@ public class Province {
 
     @CreationTimestamp
     private LocalDateTime createdAt;
-
-    /* **************************** GETTER & SETTERS **********************************/
-
-    public Long id() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String name() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public LocalDateTime createdAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
 
 }

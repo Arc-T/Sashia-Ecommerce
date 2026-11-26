@@ -1,0 +1,61 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785136548351-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: ordering
+            tableName: order_promotions
+            remarks: Stores promotions applied to an order
+            columns:
+              - column:
+                  name: order_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: promotion_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            schemaName: ordering
+            tableName: order_promotions
+            columnNames: order_id, promotion_id
+            constraintName: pk_order_promotions
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: ordering
+            baseTableName: order_promotions
+            baseColumnNames: order_id
+            referencedTableSchemaName: ordering
+            referencedTableName: orders
+            referencedColumnNames: id
+            constraintName: fk_order_promotions_order
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: ordering
+            baseTableName: order_promotions
+            baseColumnNames: promotion_id
+            referencedTableSchemaName: promotion
+            referencedTableName: promotions
+            referencedColumnNames: id
+            constraintName: fk_order_promotions_promotion
+
+        - createIndex:
+            schemaName: ordering
+            tableName: order_promotions
+            indexName: idx_order_promotions_order
+            columns:
+              - column:
+                  name: order_id
+
+        - createIndex:
+            schemaName: ordering
+            tableName: order_promotions
+            indexName: idx_order_promotions_promotion
+            columns:
+              - column:
+                  name: promotion_id

@@ -62,5 +62,4 @@ public class Attribute {
         attributeValues.clear();
     }
 
-    /* ****************************** GETTER & SETTERS ******************************** */
 }

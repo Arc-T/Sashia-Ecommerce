@@ -2,10 +2,10 @@ package com.sashia.ecommerce.ordering.order;
 
 import com.sashia.ecommerce.billing.invoice.Invoice;
 import com.sashia.ecommerce.billing.payment.Payment;
-import com.sashia.ecommerce.ordering.delivery.DeliveryDetails;
-import com.sashia.ecommerce.ordering.delivery.option.DeliveryOption;
 import com.sashia.ecommerce.catalog.item.dto.ItemType;
 import com.sashia.ecommerce.identity.user.User;
+import com.sashia.ecommerce.ordering.delivery.DeliveryDetails;
+import com.sashia.ecommerce.ordering.delivery.option.DeliveryOption;
 import com.sashia.ecommerce.ordering.order.dto.OrderStatusType;
 import com.sashia.ecommerce.ordering.order.transaction.OrderTransaction;
 import com.sashia.ecommerce.promotion.Promotion;
@@ -69,7 +69,7 @@ public class Order {
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "order")
     private Set<Payment> payments = new LinkedHashSet<>();
 
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "order")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "order", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private Set<OrderDetails> orderDetails = new LinkedHashSet<>();
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "order")
@@ -81,10 +81,10 @@ public class Order {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "order_promotions",
+            schema = "ordering",
             joinColumns = @JoinColumn(name = "order_id"),
             inverseJoinColumns = @JoinColumn(name = "promotion_id")
     )
     private Set<Promotion> promotions = new LinkedHashSet<>();
 
-    /* ****************************** GETTER & SETTERS ******************************** */
 }

@@ -26,3 +26,55 @@ databaseChangeLog:
               - column: { name: code, value: 'CATEGORY_ID' }
               - column: { name: title, value: 'Item Category ID' }
               - column: { name: description, value: 'Requires matching category IDs' }
+
+  - changeSet:
+      id: 1785177025828-2
+      author: Mr.Arc-T
+      changes:
+        - insert:
+            schemaName: promotion
+            tableName: condition_types
+            columns:
+              - column: { name: code, value: 'ORDER_TOTAL' }
+              - column: { name: title, value: 'Order Total' }
+              - column: { name: description, value: 'Evaluates order subtotal against a threshold.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: condition_types
+            columns:
+              - column: { name: code, value: 'CUSTOMER_SEGMENT' }
+              - column: { name: title, value: 'Customer Segment' }
+              - column: { name: description, value: 'Requires matching VIP group or customer role.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: condition_types
+            columns:
+              - column: { name: code, value: 'FIRST_PURCHASE' }
+              - column: { name: title, value: 'First Purchase' }
+              - column: { name: description, value: 'Requires the customer to have no prior orders.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: condition_types
+            columns:
+              - column: { name: code, value: 'PAYMENT_METHOD' }
+              - column: { name: title, value: 'Payment Method' }
+              - column: { name: description, value: 'Requires matching payment method.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: condition_types
+            columns:
+              - column: { name: code, value: 'DELIVERY_METHOD' }
+              - column: { name: title, value: 'Delivery Method' }
+              - column: { name: description, value: 'Requires matching delivery method.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: condition_types
+            columns:
+              - column: { name: code, value: 'COUPON' }
+              - column: { name: title, value: 'Coupon' }
+              - column: { name: description, value: 'Requires a specific coupon code.' }

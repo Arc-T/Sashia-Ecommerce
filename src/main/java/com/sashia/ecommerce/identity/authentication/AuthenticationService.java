@@ -1,13 +1,25 @@
 package com.sashia.ecommerce.identity.authentication;
 
-import com.sashia.ecommerce.identity.authentication.dto.AuthenticationDTO;
-import com.sashia.ecommerce.identity.authentication.dto.AuthenticationResponse;
-import com.sashia.ecommerce.identity.authentication.dto.LoginRequest;
+import com.sashia.ecommerce.identity.authentication.dto.*;
 
+/**
+ * Application service for password authentication and multi-channel OTP login flows.
+ */
 public interface AuthenticationService {
 
-    AuthenticationResponse authenticateAdmin(LoginRequest request);
+    /**
+     * Authenticate a user with phone/email identifier and password, returning a signed JWT.
+     */
+    AuthenticationResponse authenticate(LoginRequest request);
 
-    AuthenticationDTO authenticateCustomer(AuthenticationDTO authentication);
+    /**
+     * Issue a one-time verification code via SMS or email with resend cooldown and anti-enumeration handling.
+     */
+    OtpSendResponse sendOtp(OtpSendRequest request);
+
+    /**
+     * Verify a one-time code for SMS or email login and issue a signed JWT.
+     */
+    AuthenticationResponse verifyOtp(OtpVerifyRequest request);
 
 }

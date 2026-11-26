@@ -19,6 +19,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -28,12 +30,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Service Controller Tests")
 class ServiceOfferingControllerTest extends BaseControllerTest {
 
-    private static final String BASE_URL = "/services";
-    private static final long EXISTING_SERVICE_ID = 1L;
+    private static final String BASE_URL = "/service-offerings";
+    private static final long EXISTING_SERVICE_ID = 5L;
     private static final long NON_EXISTENT_SERVICE_ID = 0L;
     private static final long INVALID_SERVICE_GROUP_ID = 0L;
     private static final long VALID_SERVICE_GROUP_ID = 1L;
-    private static final long NEW_SERVICE_ID = 4L;
+    private static final long NEW_SERVICE_ID = 8L;
 
     private static final String SERVICE_NAME = "test";
     private static final String UPDATED_SERVICE_NAME = "updated-test";
@@ -186,7 +188,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
     class CreateServiceOffering {
 
         @Test
-        @DirtiesContext
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @WithMockUser(authorities = "CREATE_SERVICE")
         @DisplayName("Should create service and return 201 with location header")
         void shouldCreateService() throws Exception {
@@ -207,16 +209,16 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
             // Verify in database
             ServiceOfferingResponse createdService = assertDoesNotThrow(() -> serviceOfferingService.get(NEW_SERVICE_ID));
 
-//            assertAll("Verify created service properties",
-//                    () -> assertThat(createdService.name()).isEqualTo(request.name()),
-//                    () -> assertThat(createdService.cost()).isEqualTo(request.cost()),
-//                    () -> assertThat(createdService.serviceGroupId()).isEqualTo(request.serviceGroupId()),
-//                    () -> assertThat(createdService.description()).isEqualTo(request.description())
-//            );
+            assertAll("Verify created service properties",
+                    () -> assertThat(createdService.name()).isEqualTo(request.name()),
+                    () -> assertThat(createdService.cost()).isEqualByComparingTo(request.cost()),
+                    () -> assertThat(createdService.serviceGroupId()).isEqualTo(request.serviceGroupId()),
+                    () -> assertThat(createdService.description()).isEqualTo(request.description())
+            );
         }
 
         @Test
-        @DirtiesContext
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @WithMockUser(authorities = "CREATE_SERVICE")
         @DisplayName("Should create service with special characters in name")
         void shouldCreateServiceWithSpecialCharacters() throws Exception {
@@ -235,7 +237,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @DirtiesContext
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @WithMockUser(authorities = "CREATE_SERVICE")
         @DisplayName("Should create service without description")
         void shouldCreateServiceWithoutDescription() throws Exception {
@@ -253,7 +255,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
             result.andExpect(status().isCreated());
 
             ServiceOfferingResponse createdService = assertDoesNotThrow(() -> serviceOfferingService.get(NEW_SERVICE_ID));
-//            assertThat(createdService.description()).isNull();
+            assertThat(createdService.description()).isNull();
         }
 
         @TestWithLocale
@@ -272,9 +274,9 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
             // Then
             result.andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("service.name.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.cost").value(message("service.cost.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.serviceGroupId").value(message("service.serviceGroup.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("service.name.required", language.getLocale())))
+                    .andExpect(jsonPath("$.fieldErrors.cost[0]").value(message("service.cost.required", language.getLocale())))
+                    .andExpect(jsonPath("$.fieldErrors.serviceGroupId[0]").value(message("service.serviceGroup.required", language.getLocale())));
         }
 
         @TestWithLocale
@@ -294,7 +296,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
 
             // Then
             result.andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("service.name.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("service.name.required", language.getLocale())));
         }
 
         @TestWithLocale
@@ -342,7 +344,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
     class UpdateServiceOffering {
 
         @Test
-        @DirtiesContext
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @WithMockUser(authorities = "UPDATE_SERVICE")
         @DisplayName("Should update service and return 204")
         void shouldUpdateService() throws Exception {
@@ -362,12 +364,12 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
             // Verify in database
             ServiceOfferingResponse updatedService = assertDoesNotThrow(() -> serviceOfferingService.get(EXISTING_SERVICE_ID));
 
-//            assertAll("Verify updated service properties",
-//                    () -> assertThat(updatedService.name()).isEqualTo(request.name()),
-//                    () -> assertThat(updatedService.cost()).isEqualTo(request.cost()),
-//                    () -> assertThat(updatedService.serviceGroupId()).isEqualTo(request.serviceGroupId()),
-//                    () -> assertThat(updatedService.description()).isEqualTo(request.description())
-//            );
+            assertAll("Verify updated service properties",
+                    () -> assertThat(updatedService.name()).isEqualTo(request.name()),
+                    () -> assertThat(updatedService.cost()).isEqualByComparingTo(request.cost()),
+                    () -> assertThat(updatedService.serviceGroupId()).isEqualTo(request.serviceGroupId()),
+                    () -> assertThat(updatedService.description()).isEqualTo(request.description())
+            );
         }
 
         @Test
@@ -453,7 +455,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
     class DeleteServiceOffering {
 
         @Test
-        @DirtiesContext
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @WithMockUser(authorities = "DELETE_SERVICE")
         @DisplayName("Should delete service and return 204")
         void shouldDeleteService() throws Exception {

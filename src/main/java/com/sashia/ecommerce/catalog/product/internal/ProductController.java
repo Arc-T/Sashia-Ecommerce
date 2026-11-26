@@ -3,11 +3,11 @@ package com.sashia.ecommerce.catalog.product.internal;
 import com.sashia.ecommerce.catalog.item.dto.ItemSummaryResponse;
 import com.sashia.ecommerce.catalog.item.internal.ProductSearchRequest;
 import com.sashia.ecommerce.catalog.product.ProductService;
-import com.sashia.ecommerce.catalog.product.dto.ProductBriefInfoProjection;
 import com.sashia.ecommerce.catalog.product.dto.ProductCreateRequest;
 import com.sashia.ecommerce.catalog.product.dto.ProductResponse;
 import com.sashia.ecommerce.catalog.product.dto.ProductUpdateRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -17,14 +17,11 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping(path = "/products")
 class ProductController {
 
     private final ProductService productService;
-
-    ProductController(ProductService productService) {
-        this.productService = productService;
-    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('READ_ALL_PRODUCTS')")

@@ -1,8 +1,10 @@
 package com.sashia.shared.util;
 
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.Collection;
 import java.util.List;
@@ -13,44 +15,51 @@ public final class SecurityUtils {
     private SecurityUtils() {
     }
 
-    // ============================ CURRENT USER ============================
-
-    public static SashiaUser getCurrentUser() {
-        return (SashiaUser) getRequiredAuthentication().getPrincipal();
-    }
+    /* ******************************** CURRENT USER ********************************** */
 
     public static Long getCurrentUserId() {
-        return getCurrentUser().getId();
+        Authentication authentication = getRequiredAuthentication();
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            Number uid = jwt.getClaim("uid");
+            return uid != null ? uid.longValue() : null;
+        }
+        return null;
     }
 
     public static String getCurrentUserVipGroup() {
-        return getCurrentUser().getVipGroup();
+        Authentication authentication = getRequiredAuthentication();
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            return jwt.getClaimAsString("vip");
+        }
+        return null;
     }
 
     public static String getCurrentUserUsername() {
-        return getCurrentUser().getUsername();
+        Authentication authentication = getRequiredAuthentication();
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            return jwt.getSubject();
+        }
+        return authentication.getName();
     }
 
-    public static Collection<GrantedAuthority> getAuthorities() {
-        return getCurrentUser().getAuthorities();
+    public static Collection<? extends GrantedAuthority> getAuthorities() {
+        return getRequiredAuthentication().getAuthorities();
     }
 
-    // ============================ AUTHENTICATION ============================
+    /* ******************************* AUTHENTICATION ********************************* */
 
     public static boolean isAuthenticated() {
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
-
+        Authentication authentication = getAuthentication();
         return authentication != null
                 && authentication.isAuthenticated()
-                && authentication.getPrincipal() instanceof SashiaUser;
+                && !(authentication instanceof AnonymousAuthenticationToken);
     }
 
     public static boolean isAnonymous() {
         return !isAuthenticated();
     }
 
-    // ============================ AUTHORITIES ============================
+    /* ******************************** AUTHORITIES *********************************** */
 
     public static boolean hasAuthority(String authority) {
         return getAuthorities().stream()
@@ -67,14 +76,14 @@ public final class SecurityUtils {
         return !hasAnyAuthority(authorities);
     }
 
-    // ============================ INTERNAL ============================
+    /* ********************************** INTERNAL ************************************ */
 
     private static Authentication getRequiredAuthentication() {
         Authentication authentication = getAuthentication();
 
         if (authentication == null
                 || !authentication.isAuthenticated()
-                || !(authentication.getPrincipal() instanceof SashiaUser)) {
+                || authentication instanceof AnonymousAuthenticationToken) {
             throw new IllegalStateException("No authenticated user");
         }
 

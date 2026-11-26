@@ -10,6 +10,7 @@ import com.sashia.ecommerce.catalog.category.Category;
 import com.sashia.ecommerce.catalog.category.CategoryRepository;
 import com.sashia.shared.exception.BusinessRuleException;
 import com.sashia.shared.exception.ResourceNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,27 +20,23 @@ import org.springframework.util.CollectionUtils;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 class AttributeServiceImpl implements AttributeService {
 
     private final CategoryRepository categoryRepository;
     private final AttributeRepository attributeRepository;
 
-    public AttributeServiceImpl(CategoryRepository categoryRepository, AttributeRepository attributeRepository) {
-        this.categoryRepository = categoryRepository;
-        this.attributeRepository = attributeRepository;
-    }
-
     @Override
     @Transactional
     public Long create(AttributeCreateRequest request) {
-        Category category = categoryRepository.getReferenceById(request.categoryId());
+        Category category = categoryRepository.findById(request.categoryId())
+                .orElseThrow(() -> new ResourceNotFoundException("category.not.found"));
 
         Attribute attribute = AttributeMapper.toEntity(request, category);
 
         if (request.isFilterable()) {
-
-            if (!CollectionUtils.isEmpty(request.values()))
+            if (CollectionUtils.isEmpty(request.values()))
                 throw new BusinessRuleException("attribute.values.not.empty");
 
             for (var value : request.values())
@@ -69,8 +66,7 @@ class AttributeServiceImpl implements AttributeService {
                 .orElseThrow(() -> new ResourceNotFoundException("category.not.found"));
 
         if (request.isFilterable()) {
-
-            if (!CollectionUtils.isEmpty(request.values()))
+            if (CollectionUtils.isEmpty(request.values()))
                 throw new BusinessRuleException("attribute.values.not.empty");
 
             attribute.clearAttributeValues();
@@ -86,7 +82,7 @@ class AttributeServiceImpl implements AttributeService {
     @Transactional
     public void delete(Long id) {
         if (!attributeRepository.existsById(id))
-            throw new ResourceNotFoundException("attribute.not.found"); //TODO: doesn't need to throw exception. just handle manually
+            throw new ResourceNotFoundException("attribute.not.found");
         attributeRepository.deleteById(id);
     }
 

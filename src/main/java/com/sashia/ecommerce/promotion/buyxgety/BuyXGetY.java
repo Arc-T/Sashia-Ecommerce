@@ -2,11 +2,15 @@ package com.sashia.ecommerce.promotion.buyxgety;
 
 import com.sashia.ecommerce.promotion.Promotion;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "buy_x_get_y", schema = "promotion")
 public class BuyXGetY {
@@ -42,9 +46,5 @@ public class BuyXGetY {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     private Promotion promotion;
-
-    /* ******************************* TABLE RELATIONS ******************************** */
-
-    /* ****************************** GETTER & SETTERS ******************************** */
 
 }

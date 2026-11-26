@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  * evaluator fails, the promotion pipeline is terminated.
  */
 @Component
-@Order(value = 3)
+@Order(value = 4)
 public class ConditionHandler implements PromotionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ConditionHandler.class);

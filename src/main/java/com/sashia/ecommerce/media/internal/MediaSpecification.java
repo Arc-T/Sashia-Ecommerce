@@ -2,7 +2,6 @@ package com.sashia.ecommerce.media.internal;
 
 import com.sashia.ecommerce.media.Media;
 import com.sashia.ecommerce.media.MediaResourceType;
-import com.sashia.ecommerce.media.MediaStatus;
 import com.sashia.ecommerce.media.dto.MediaSearchRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
@@ -13,19 +12,9 @@ final class MediaSpecification {
     }
 
     static Specification<Media> bySearch(MediaSearchRequest search) {
-        return hasStatus(search.status())
-                .and(hasResource(search.resourceType(), search.resourceId()))
-                .and(hasOwner(search.ownerId()))
+        return hasResource(search.resourceType(), search.resourceId())
                 .and(mimeTypeStartsWith(search.mimeType()))
                 .and(nameContains(search.name()));
-    }
-
-    static Specification<Media> hasStatus(MediaStatus status) {
-        return (root, _, cb) -> status == null ? null : cb.equal(root.get("status"), status);
-    }
-
-    static Specification<Media> hasOwner(Long ownerId) {
-        return (root, _, cb) -> ownerId == null ? null : cb.equal(root.get("ownerId"), ownerId);
     }
 
     static Specification<Media> hasResource(MediaResourceType type, Long id) {
@@ -52,7 +41,6 @@ final class MediaSpecification {
                 : cb.like(cb.lower(root.get("originalName")), "%" + escape(name.toLowerCase()) + "%", '\\');
     }
 
-    /** LIKE wildcards in user input must match literally. */
     private static String escape(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }

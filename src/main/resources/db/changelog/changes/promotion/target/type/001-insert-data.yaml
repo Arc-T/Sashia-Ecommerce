@@ -26,3 +26,55 @@ databaseChangeLog:
               - column: { name: code, value: 'USER' }
               - column: { name: title, value: 'User' }
               - column: { name: description, value: 'Applies to specific users.' }
+
+  - changeSet:
+      id: 1785177128218-2
+      author: Mr.Arc-T
+      changes:
+        - insert:
+            schemaName: promotion
+            tableName: target_types
+            columns:
+              - column: { name: code, value: 'ATTRIBUTE' }
+              - column: { name: title, value: 'Attribute' }
+              - column: { name: description, value: 'Applies to items with specific attributes.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: target_types
+            columns:
+              - column: { name: code, value: 'ATTRIBUTE_VALUE' }
+              - column: { name: title, value: 'Attribute Value' }
+              - column: { name: description, value: 'Applies to items with specific attribute values.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: target_types
+            columns:
+              - column: { name: code, value: 'MOBILE' }
+              - column: { name: title, value: 'Mobile Channel' }
+              - column: { name: description, value: 'Applies to orders placed through the mobile app.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: target_types
+            columns:
+              - column: { name: code, value: 'WEB' }
+              - column: { name: title, value: 'Web Channel' }
+              - column: { name: description, value: 'Applies to orders placed through the website.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: target_types
+            columns:
+              - column: { name: code, value: 'IN_PERSON' }
+              - column: { name: title, value: 'In Person' }
+              - column: { name: description, value: 'Applies to in-person orders.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: target_types
+            columns:
+              - column: { name: code, value: 'CARD_TRANSACTION' }
+              - column: { name: title, value: 'Card Transaction' }
+              - column: { name: description, value: 'Applies to card-based payment transactions.' }

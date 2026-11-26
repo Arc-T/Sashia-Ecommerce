@@ -9,7 +9,7 @@ import com.sashia.ecommerce.media.MediaResourceType;
 import com.sashia.ecommerce.media.MediaService;
 import com.sashia.ecommerce.media.MediaStatus;
 import com.sashia.ecommerce.media.internal.MediaRepository;
-import com.sashia.ecommerce.ordering.order.CurrencyCode;
+import com.sashia.ecommerce.pricing.CurrencyCode;
 import com.sashia.shared.BaseControllerTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -149,7 +149,7 @@ class ProductControllerTest extends BaseControllerTest {
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @WithMockUser(authorities = {"CREATE_PRODUCT", "READ_PRODUCT"})
         @DisplayName("Should create a product and return 201 with location header")
-        void shouldCreateProduct() throws Exception {
+                void shouldCreateProduct() throws Exception {
             String location = mockMvc().perform(post(BASE_URL)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(createRequest(null))))

@@ -6,6 +6,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Entity
@@ -24,15 +25,16 @@ public class VipGroup {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
+    /* ******************************* TABLE RELATIONS ******************************** */
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "vip_memberships",
+            schema = "identity",
             joinColumns = @JoinColumn(name = "vip_group_id"),
             inverseJoinColumns = @JoinColumn(name = "user_id")
     )
-    private Set<User> users;
-
-    /* **************************** GETTER & SETTERS **********************************/
+    private Set<User> users = new LinkedHashSet<>();
 
     public Long id() {
         return id;

@@ -1,15 +1,17 @@
 package com.sashia.shared.config;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.authorization.AuthorizationManagerFactory;
 import org.springframework.security.authorization.DefaultAuthorizationManagerFactory;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -18,12 +20,15 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
-import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.util.List;
 
@@ -34,13 +39,26 @@ public class SecurityConfiguration {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/actuator/**",
             "/products/**",
-            "/authentication/**",
+            "/payments/callback",
             "/media/files/**",
             "/media/resources/**"
     };
 
+    private static final String[] PUBLIC_AUTH_ENDPOINTS = {
+            "/authentication",
+            "/authentication/otp",
+            "/authentication/otp/**"
+    };
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver
+    ) {
+        AuthenticationEntryPoint entryPoint = (request, response, authException) ->
+                exceptionResolver.resolveException(request, response, null, authException);
+        AccessDeniedHandler deniedHandler = (request, response, accessDeniedException) ->
+                exceptionResolver.resolveException(request, response, null, accessDeniedException);
 
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(List.of(
@@ -61,7 +79,6 @@ public class SecurityConfiguration {
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(source))
                 .headers(headers ->
                                 headers
-//mostly for html                       .contentSecurityPolicy(csp -> csp.policyDirectives(csp.policyDirectives().getSecurity().getContentSecurityPolicy()))
                                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                                         .permissionsPolicyHeader(permissions ->
@@ -74,19 +91,30 @@ public class SecurityConfiguration {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions ->
                         exceptions
-                                .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
-                                .accessDeniedHandler(new BearerTokenAccessDeniedHandler())
+                                .authenticationEntryPoint(entryPoint)
+                                .accessDeniedHandler(deniedHandler)
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
-//                        .bearerTokenResolver(bearerTokenResolver)
-                                .jwt(Customizer.withDefaults())
-
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(deniedHandler)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
                 );
 
         return http.build();
+    }
+
+    private JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        authoritiesConverter.setAuthoritiesClaimName("scp");
+        authoritiesConverter.setAuthorityPrefix("");
+
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+        return converter;
     }
 
     @Bean
@@ -95,8 +123,8 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) {
-        return configuration.getAuthenticationManager();
+    AuthenticationManager authenticationManager(List<AuthenticationProvider> providers) {
+        return new ProviderManager(providers);
     }
 
     @Bean
@@ -113,22 +141,7 @@ public class SecurityConfiguration {
         return authorizationManagerFactory;
     }
 
-//    @Bean
-//    BearerTokenResolver bearerTokenResolver() {
-//        return request -> {
-//            if (request.getCookies() == null)
-//                return null;
-//
-//            for (Cookie cookie : request.getCookies()) {
-//                if ("token".equals(cookie.getName())) {
-//                    return cookie.getValue();
-//                }
-//            }
-//            return null;
-//        };
-//    }
-
-    // =============================== HELPERS ===============================
+    /* ********************************** HELPERS ************************************* */
 
     private RoleHierarchy customRoleHierarchy() {
         return RoleHierarchyImpl.withDefaultRolePrefix()

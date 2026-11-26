@@ -9,15 +9,18 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SoftDelete;
+import org.hibernate.annotations.SoftDeleteType;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "users", schema = "identity")
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
 public class User {
 
     @Id
@@ -45,10 +48,10 @@ public class User {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @SoftDelete
+    @Column(name = "deleted_at", insertable = false, updatable = false)
     private LocalDateTime deletedAt;
 
-    // ************************************** FOREIGN-KEY RELATIONS *******************************************
+    /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private UserGroup userGroup;
@@ -56,11 +59,9 @@ public class User {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private VipGroup vipGroup;
 
-    // ******************************************** TABLE RELATIONS *******************************************
+    /* ******************************* TABLE RELATIONS ******************************** */
 
     @OneToMany(fetch = FetchType.LAZY)
-    private Set<UserLog> userLogs;
-
-    /* **************************** GETTER & SETTERS **********************************/
+    private Set<UserLog> userLogs = new LinkedHashSet<>();
 
 }

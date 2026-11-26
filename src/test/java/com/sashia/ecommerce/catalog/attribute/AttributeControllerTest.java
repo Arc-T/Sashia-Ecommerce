@@ -203,13 +203,13 @@ class AttributeControllerTest extends BaseControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message")
                             .value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name")
+                    .andExpect(jsonPath("$.fieldErrors.name[0]")
                             .value(message("attribute.name.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.type")
+                    .andExpect(jsonPath("$.fieldErrors.type[0]")
                             .value(message("attribute.type.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.isFilterable")
+                    .andExpect(jsonPath("$.fieldErrors.isFilterable[0]")
                             .value(message("attribute.isFilterable.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.categoryId")
+                    .andExpect(jsonPath("$.fieldErrors.categoryId[0]")
                             .value(message("category.id.required", language.getLocale())));
         }
 
@@ -264,7 +264,7 @@ class AttributeControllerTest extends BaseControllerTest {
         @WithMockUser(authorities = "UPDATE_ATTRIBUTE")
         @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
         @DisplayName("Should update attribute and return 204")
-        void shouldUpdateAttribute() throws Exception {
+                void shouldUpdateAttribute() throws Exception {
             var request = new AttributeUpdateRequest(
                     ATTRIBUTE_NAME,
                     ATTRIBUTE_CATEGORY_ID,
@@ -343,7 +343,7 @@ class AttributeControllerTest extends BaseControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.message").value(message("problemDetail.category.not.found", language.getLocale())));
+                    .andExpect(jsonPath("$.message").value(message("category.not.found", language.getLocale())));
         }
 
     }

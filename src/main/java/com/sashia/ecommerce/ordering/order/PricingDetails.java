@@ -1,5 +1,6 @@
 package com.sashia.ecommerce.ordering.order;
 
+import com.sashia.ecommerce.pricing.CurrencyCode;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

@@ -22,7 +22,7 @@ public abstract class BaseControllerTest {
     @Autowired
     private MessageSource messageSource;
 
-    // ============================== GETTERS ==============================
+    /* ********************************** GETTERS ************************************* */
 
     protected String message(String messageKey, Locale locale) {
         return messageSource().getMessage(messageKey, null, locale);

@@ -8,7 +8,6 @@ public record MediaContent(
         String mimeType,
         long size,
         String checksum,
-        /* true: SAVED media, cacheable by everyone. false: draft, private */
         boolean publicContent
 ) {
 }

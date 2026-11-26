@@ -9,9 +9,7 @@ public record MediaSearchRequest(
         @Nullable MediaResourceType resourceType,
         @Nullable Long resourceId,
         @Nullable Long ownerId,
-        /* prefix match, e.g. "image/" or "image/png" */
         @Nullable String mimeType,
-        /* contains match on the original file name */
         @Nullable String name
 ) {
 }

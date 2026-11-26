@@ -44,7 +44,6 @@ databaseChangeLog:
             tableName: items
             columns:
               - column: { name: category_id, valueNumeric: '1' }
-              - column: { name: item_type, value: 'PRODUCT'}
               - column: { name: item_type, value: 'SERVICE_OFFERING' }
               - column: { name: title, value: 'Website Performance Audit' }
               - column: { name: is_featured, valueBoolean: 'false' }
@@ -54,7 +53,15 @@ databaseChangeLog:
             tableName: items
             columns:
               - column: { name: category_id, valueNumeric: '2' }
-              - column: { name: item_type, value: 'PRODUCT'}
               - column: { name: item_type, value: 'SERVICE_OFFERING' }
               - column: { name: title, value: 'Spring Boot Architecture Review' }
               - column: { name: is_featured, valueBoolean: 'true' }
+
+        - insert:
+            schemaName: catalog
+            tableName: items
+            columns:
+              - column: { name: category_id, valueNumeric: '1' }
+              - column: { name: item_type, value: 'SERVICE_OFFERING' }
+              - column: { name: title, value: 'اسنپ' }
+              - column: { name: is_featured, valueBoolean: 'false' }

@@ -11,5 +11,16 @@ import java.util.List;
 public record CartPromotionRequest(
         @Nullable Coupon coupon,
         @NonNull DeliveryOption deliveryOption,
-        @NonNull List<ItemVariant> itemVariants) implements PromotionRequest {
+        @NonNull List<ItemVariant> itemVariants,
+        @Nullable String paymentMethod,
+        @Nullable String channel) implements PromotionRequest {
+
+    public CartPromotionRequest(@Nullable Coupon coupon, @NonNull DeliveryOption deliveryOption, @NonNull List<ItemVariant> itemVariants) {
+        this(coupon, deliveryOption, itemVariants, null, null);
+    }
+
+    public CartPromotionRequest(@Nullable Coupon coupon, @NonNull DeliveryOption deliveryOption, @NonNull List<ItemVariant> itemVariants, @Nullable String paymentMethod) {
+        this(coupon, deliveryOption, itemVariants, paymentMethod, null);
+    }
+
 }

@@ -8,12 +8,12 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
-@Entity
 @Getter
 @Setter
+@Entity
 @Table(name = "invoices", schema = "billing")
 public class Invoice {
 
@@ -50,10 +50,9 @@ public class Invoice {
     /* ******************************* TABLE RELATIONS ******************************** */
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "invoice")
-    private Set<InvoiceItem> items = new HashSet<>();
+    private Set<InvoiceItem> items = new LinkedHashSet<>();
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "invoice")
-    private Set<InvoiceCharge> charges = new HashSet<>();
+    private Set<InvoiceCharge> charges = new LinkedHashSet<>();
 
-    /* ****************************** GETTER & SETTERS ******************************** */
 }

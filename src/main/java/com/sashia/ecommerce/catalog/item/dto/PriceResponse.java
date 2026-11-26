@@ -1,6 +1,6 @@
 package com.sashia.ecommerce.catalog.item.dto;
 
-import com.sashia.ecommerce.ordering.order.CurrencyCode;
+import com.sashia.ecommerce.pricing.CurrencyCode;
 
 import java.math.BigDecimal;
 import java.util.List;

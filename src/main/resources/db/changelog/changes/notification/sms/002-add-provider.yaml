@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785176212850-1
+      author: Mr.Arc-T
+      changes:
+        - addColumn:
+            schemaName: notification
+            tableName: sms
+            columns:
+              - column:
+                  name: provider
+                  type: ${name.type}
+                  remarks: SMS provider used for sending (MELIPAYAMAK, MOCK, etc.)

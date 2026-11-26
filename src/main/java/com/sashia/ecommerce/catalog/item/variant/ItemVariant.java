@@ -3,11 +3,13 @@ package com.sashia.ecommerce.catalog.item.variant;
 import com.sashia.ecommerce.catalog.item.Item;
 import com.sashia.ecommerce.catalog.item.internal.ItemVariantAttributeValue;
 import com.sashia.ecommerce.catalog.item.variant.status.ItemVariantStatusCode;
-import com.sashia.ecommerce.ordering.order.CurrencyCode;
 import com.sashia.ecommerce.ordering.order.OrderDetails;
+import com.sashia.ecommerce.pricing.CurrencyCode;
 import com.sashia.ecommerce.promotion.Promotable;
 import com.sashia.ecommerce.promotion.engine.dto.AppliedPromotion;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
@@ -20,8 +22,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "item_variants", schema = "catalog")
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
 public class ItemVariant implements Promotable {
 
     @Id
@@ -44,7 +49,7 @@ public class ItemVariant implements Promotable {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @SoftDelete(strategy = SoftDeleteType.TIMESTAMP)
+    @Column(name = "deleted_at", insertable = false, updatable = false)
     private LocalDateTime deletedAt;
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
@@ -68,95 +73,7 @@ public class ItemVariant implements Promotable {
     @Transient
     private List<AppliedPromotion> appliedPromotions = new ArrayList<>();
 
-    /* ****************************** GETTER & SETTERS ******************************** */
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public int getStock() {
-        return stock;
-    }
-
-    public void setStock(Integer stock) {
-        this.stock = stock;
-    }
-
-    public ItemVariantStatusCode getStatus() {
-        return status;
-    }
-
-    public void setStatus(ItemVariantStatusCode status) {
-        this.status = status;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public LocalDateTime getDeletedAt() {
-        return deletedAt;
-    }
-
-    public void setDeletedAt(LocalDateTime deletedAt) {
-        this.deletedAt = deletedAt;
-    }
-
-    public Item getItem() {
-        return item;
-    }
-
-    public void setItem(Item item) {
-        this.item = item;
-    }
-
-    public Set<ItemVariantAttributeValue> getItemVariantAttributeValues() {
-        return itemVariantAttributeValues;
-    }
-
-    public void setItemVariantAttributeValues(Set<ItemVariantAttributeValue> itemVariantAttributeValues) {
-        this.itemVariantAttributeValues = itemVariantAttributeValues;
-    }
-
-    public Set<OrderDetails> getOrderDetails() {
-        return orderDetails;
-    }
-
-    public void setOrderDetails(Set<OrderDetails> orderDetails) {
-        this.orderDetails = orderDetails;
-    }
-
-    @Override
-    public BigDecimal getUnitPrice() {
-        return unitPrice;
-    }
-
-    @Override
-    public CurrencyCode getCurrency() {
-        return currency;
-    }
-
-    @Override
-    @Transient
-    public List<AppliedPromotion> getAppliedPromotions() {
-        return this.appliedPromotions;
-    }
+    /* ********************************** HELPERS ************************************* */
 
     @Override
     @Transient
@@ -164,9 +81,20 @@ public class ItemVariant implements Promotable {
         return quantity == null ? 1 : quantity;
     }
 
-    @Transient
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
+    public boolean hasAnyAttributeId(Set<Long> attributeIds) {
+        if (itemVariantAttributeValues == null || attributeIds == null || attributeIds.isEmpty()) {
+            return false;
+        }
+        return itemVariantAttributeValues.stream()
+                .anyMatch(ivav -> ivav.getAttribute() != null && attributeIds.contains(ivav.getAttribute().getId()));
+    }
+
+    public boolean hasAnyAttributeValueId(Set<Long> attributeValueIds) {
+        if (itemVariantAttributeValues == null || attributeValueIds == null || attributeValueIds.isEmpty()) {
+            return false;
+        }
+        return itemVariantAttributeValues.stream()
+                .anyMatch(ivav -> ivav.getAttributeValue() != null && attributeValueIds.contains(ivav.getAttributeValue().getId()));
     }
 
     @Override

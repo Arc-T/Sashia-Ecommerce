@@ -71,3 +71,7 @@ databaseChangeLog:
       name: uuid.type
       value: UUID
       dbms: postgresql
+  - property:
+      name: medium_text.type
+      value: VARCHAR(500)
+      dbms: postgresql

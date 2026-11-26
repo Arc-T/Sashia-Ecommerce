@@ -20,11 +20,11 @@ public final class CategoryMapper {
         return category;
     }
 
-
     public static Category toEntity(CategoryCreateRequest request) {
         Category category = new Category();
         category.setName(request.name());
         category.setSlug(request.url());
+        category.setItemType(request.itemType());
         category.setDisplayOrder(request.displayOrder());
         category.setIcon(request.icon());
         category.setDescription(request.description());

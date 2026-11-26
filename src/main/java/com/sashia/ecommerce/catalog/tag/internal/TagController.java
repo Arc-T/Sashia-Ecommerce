@@ -6,6 +6,7 @@ import com.sashia.ecommerce.catalog.tag.dto.TagResponse;
 import com.sashia.ecommerce.catalog.tag.dto.TagSearchRequest;
 import com.sashia.ecommerce.catalog.tag.dto.TagUpdateRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -15,14 +16,11 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping(path = "/tags")
 class TagController {
 
     private final TagService tagService;
-
-    TagController(TagService tagService) {
-        this.tagService = tagService;
-    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('READ_ALL_TAGS')")

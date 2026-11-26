@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Getter
@@ -27,10 +28,10 @@ public class UserGroup {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    // ******************************************** TABLE RELATIONS *******************************************
+    /* ******************************* TABLE RELATIONS ******************************** */
 
     @OneToMany(mappedBy = "userGroup")
-    private Set<User> authUsers;
+    private Set<User> authUsers = new LinkedHashSet<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -39,8 +40,6 @@ public class UserGroup {
             joinColumns = @JoinColumn(name = "user_group_id"),
             inverseJoinColumns = @JoinColumn(name = "role_id")
     )
-    private Set<Role> roles;
-
-    /* **************************** GETTER & SETTERS **********************************/
+    private Set<Role> roles = new LinkedHashSet<>();
 
 }

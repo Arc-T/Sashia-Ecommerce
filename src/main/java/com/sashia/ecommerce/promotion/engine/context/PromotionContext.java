@@ -3,13 +3,11 @@ package com.sashia.ecommerce.promotion.engine.context;
 import com.sashia.ecommerce.catalog.item.variant.ItemVariant;
 import com.sashia.ecommerce.ordering.delivery.option.DeliveryOption;
 import com.sashia.ecommerce.pricing.Priceable;
+import com.sashia.ecommerce.promotion.Promotable;
 import com.sashia.ecommerce.promotion.Promotion;
-import com.sashia.ecommerce.promotion.coupon.Coupon;
-import com.sashia.ecommerce.promotion.engine.dto.CartPromotionRequest;
-import com.sashia.ecommerce.promotion.engine.dto.ItemPromotionRequest;
-import com.sashia.ecommerce.promotion.engine.dto.PromotionRequest;
-import com.sashia.ecommerce.promotion.engine.dto.DeliveryPromotionRequest;
+import com.sashia.ecommerce.promotion.engine.dto.*;
 import com.sashia.ecommerce.promotion.engine.effect.PromotionEffect;
+import lombok.Getter;
 
 import java.util.*;
 import java.util.function.Function;
@@ -20,19 +18,22 @@ public class PromotionContext {
     /**
      * The promotion currently being evaluated.
      */
+    @Getter
     private final Promotion promotion;
 
     /**
      * Original request passed into the promotion engine.
      */
+    @Getter
     private final PromotionRequest request;
 
     /**
-     * Candidate that are still eligible for the current promotion.
+     * Candidates that are still eligible for the current promotion.
      *
-     * <p>The candidate list is initialized with every requested and is
+     * <p>The candidate list is initialized with requested items and is
      * progressively narrowed by target matchers and condition evaluators.
      */
+    @Getter
     private final Map<PromotableType, PromotionCandidates> candidates = new LinkedHashMap<>();
 
     /**
@@ -57,46 +58,48 @@ public class PromotionContext {
     }
 
     private void initialCandidateMaps() {
-        if (request instanceof CartPromotionRequest(Coupon _, DeliveryOption deliveryOption, List<ItemVariant> itemVariants)) {
-            candidates.put(PromotableType.ITEM_VARIANT,
-                    new PromotionCandidates(
-                            itemVariants
-                                    .stream()
-                                    .collect(
-                                            Collectors.toMap(ItemVariant::getId,
-                                                    Function.identity())
-                                    )
-                    )
-            );
+        if (request instanceof CartPromotionRequest cartRequest) {
+            DeliveryOption deliveryOption = cartRequest.deliveryOption();
+            List<ItemVariant> itemVariants = cartRequest.itemVariants();
 
-            candidates.put(PromotableType.SHIPPING,
-                    new PromotionCandidates(
-                            Map.of(deliveryOption.getId(), deliveryOption)
-                    )
-            );
+            Map<Long, Priceable> eligibleVariants = itemVariants.stream()
+                    .filter(this::isEligibleForPromotion)
+                    .collect(Collectors.toMap(ItemVariant::getId, Function.identity()));
+            candidates.put(PromotableType.ITEM_VARIANT, new PromotionCandidates(eligibleVariants));
+
+            Map<Long, Priceable> shippingCandidates = new HashMap<>();
+            if (deliveryOption != null && isEligibleForPromotion(deliveryOption)) {
+                shippingCandidates.put(deliveryOption.getId(), deliveryOption);
+            }
+            candidates.put(PromotableType.SHIPPING, new PromotionCandidates(shippingCandidates));
 
         } else if (request instanceof ItemPromotionRequest(List<ItemVariant> itemVariants)) {
-            candidates.put(PromotableType.ITEM_VARIANT,
-                    new PromotionCandidates(
-                            itemVariants
-                                    .stream()
-                                    .collect(
-                                            Collectors.toMap(ItemVariant::getId,
-                                                    Function.identity())
-                                    )
-                    )
-            );
+            Map<Long, Priceable> eligibleVariants = itemVariants.stream()
+                    .filter(this::isEligibleForPromotion)
+                    .collect(Collectors.toMap(ItemVariant::getId, Function.identity()));
+            candidates.put(PromotableType.ITEM_VARIANT, new PromotionCandidates(eligibleVariants));
+
         } else if (request instanceof DeliveryPromotionRequest(List<DeliveryOption> itemDeliveries)) {
-            candidates.put(PromotableType.SHIPPING, new PromotionCandidates(
-                            itemDeliveries
-                                    .stream()
-                                    .collect(
-                                            Collectors.toMap(DeliveryOption::getId,
-                                                    Function.identity())
-                                    )
-                    )
-            );
+            Map<Long, Priceable> eligibleDeliveries = itemDeliveries.stream()
+                    .filter(this::isEligibleForPromotion)
+                    .collect(Collectors.toMap(DeliveryOption::getId, Function.identity()));
+            candidates.put(PromotableType.SHIPPING, new PromotionCandidates(eligibleDeliveries));
         }
+    }
+
+    private boolean isEligibleForPromotion(Promotable promotable) {
+        if (promotable == null) {
+            return false;
+        }
+        List<AppliedPromotion> applied = promotable.getAppliedPromotions();
+        if (applied == null || applied.isEmpty()) {
+            return true;
+        }
+        boolean hasNonStackable = applied.stream().anyMatch(ap -> !ap.promotion().isStackable());
+        if (hasNonStackable) {
+            return false;
+        }
+        return promotion.isStackable();
     }
 
     public List<PromotionEffect> getEffects() {
@@ -108,27 +111,17 @@ public class PromotionContext {
     }
 
     public Map<Long, Priceable> getCandidateItems(PromotableType promotableType) {
-        return candidates.get(promotableType)
-                .candidates();
+        PromotionCandidates pc = candidates.get(promotableType);
+        return pc != null ? pc.candidates() : Map.of();
     }
 
-    public void clearAndAddCandidates(PromotableType promotableType, Map<Long, ? extends Priceable> candidates) {
-        this.candidates.get(promotableType)
-                .keepCandidates(candidates);
-    }
-
-    /* *********************************** GETTERS *********************************** */
-
-    public Promotion getPromotion() {
-        return promotion;
-    }
-
-    public PromotionRequest getRequest() {
-        return request;
-    }
-
-    public Map<PromotableType, PromotionCandidates> getCandidates() {
-        return candidates;
+    public void clearAndAddCandidates(PromotableType promotableType, Map<Long, ? extends Priceable> newCandidates) {
+        PromotionCandidates pc = this.candidates.get(promotableType);
+        if (pc != null) {
+            pc.keepCandidates(newCandidates);
+        } else {
+            this.candidates.put(promotableType, new PromotionCandidates(new HashMap<>(newCandidates)));
+        }
     }
 
 }

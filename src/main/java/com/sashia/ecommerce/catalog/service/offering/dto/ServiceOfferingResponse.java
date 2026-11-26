@@ -3,15 +3,10 @@ package com.sashia.ecommerce.catalog.service.offering.dto;
 import java.math.BigDecimal;
 
 public record ServiceOfferingResponse(
+        Long id,
+        String name,
         BigDecimal cost,
-        Long serviceGroupId
+        Long serviceGroupId,
+        String description
 ) {
-    // ********************** DTOs **********************
-//    public static ServiceOfferingResponse toDTO(ServiceOffering serviceOffering) {
-//        return new ServiceOfferingResponse(
-//                serviceOffering.cost(),
-//                serviceOffering.serviceGroupId()
-//        );
-//    }
-
 }

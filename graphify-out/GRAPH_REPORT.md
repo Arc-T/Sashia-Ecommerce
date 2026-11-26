@@ -136,7 +136,7 @@
 3. `DeliveryOption` - 55 edges
 4. `Category` - 52 edges
 5. `Order` - 50 edges
-6. `WithSashiaUser` - 50 edges
+6. `WithDefaultUser` - 50 edges
 7. `OrderDetails` - 46 edges
 8. `PromotionContext` - 46 edges
 9. `ItemType` - 40 edges

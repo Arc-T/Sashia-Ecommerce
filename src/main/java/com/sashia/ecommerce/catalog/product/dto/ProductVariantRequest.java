@@ -1,6 +1,6 @@
 package com.sashia.ecommerce.catalog.product.dto;
 
-import com.sashia.ecommerce.ordering.order.CurrencyCode;
+import com.sashia.ecommerce.pricing.CurrencyCode;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import org.jspecify.annotations.Nullable;

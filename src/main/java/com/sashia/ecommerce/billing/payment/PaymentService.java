@@ -10,23 +10,33 @@ import com.sashia.ecommerce.billing.payment.opg.dto.PaymentVerifyResult;
 import java.util.Optional;
 
 /**
- * Application service for payments: gateway orchestration + persistence.
+ * Application service for payments: gateway orchestration and persistence.
  */
 public interface PaymentService {
 
     /**
-     * Initiate payment at the selected gateway and persist a PENDING payment row.
+     * Initiate payment at the selected gateway and persist a {@code PENDING} payment row.
      */
     PaymentInitiateResult initiate(PaymentInitiateRequest request);
 
     /**
-     * Verify payment at the gateway (callback / client return) and update the payment row.
+     * Verify payment at the gateway and update the payment and order state.
      */
     PaymentVerifyResult verify(PaymentVerifyRequest request);
 
-    Optional<PaymentDTO> get(Long id);
+    /**
+     * Read a payment record by its identifier.
+     */
+    Optional<PaymentDTO> read(Long id);
 
-    Optional<PaymentDTO> getByAuthority(String authority);
+    /**
+     * Read a payment record by its gateway authority token.
+     */
+    Optional<PaymentDTO> readByAuthority(String authority);
 
+    /**
+     * Handle an external payment gateway callback redirect and trigger verification.
+     */
     PaymentVerifyResult verifyCallback(String authority, String status, PaymentGatewayType gatewayType);
+
 }

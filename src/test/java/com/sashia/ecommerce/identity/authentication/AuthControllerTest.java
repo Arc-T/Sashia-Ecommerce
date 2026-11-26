@@ -1,16 +1,35 @@
 package com.sashia.ecommerce.identity.authentication;
 
+import com.jayway.jsonpath.JsonPath;
 import com.sashia.ecommerce.identity.authentication.dto.LoginRequest;
+import com.sashia.ecommerce.identity.authentication.dto.LoginType;
+import com.sashia.ecommerce.identity.authentication.dto.OtpSendRequest;
+import com.sashia.ecommerce.identity.authentication.dto.OtpVerifyRequest;
+import com.sashia.ecommerce.notification.email.EmailService;
+import com.sashia.ecommerce.notification.email.dto.SendEmailEvent;
+import com.sashia.ecommerce.notification.sms.SmsService;
+import com.sashia.ecommerce.notification.sms.dto.SendSmsEvent;
 import com.sashia.shared.BaseControllerTest;
 import com.sashia.shared.Language;
 import com.sashia.shared.TestWithLocale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,69 +37,221 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthControllerTest extends BaseControllerTest {
 
     private static final String BASE_URL = "/authentication";
+    private static final String EXISTING_PHONE = "361629708";
+    private static final String EXISTING_EMAIL = "hajivandtaha@gmail.com";
+
+    @MockitoSpyBean
+    private SmsService smsService;
+
+    @MockitoSpyBean
+    private EmailService emailService;
 
     @Nested
     @DisplayName("POST " + BASE_URL)
     class Login {
 
         @Test
-        @DisplayName("Should authenticate user and return JWT")
+        @DisplayName("Should authenticate user by phone and return JWT usable on /users/me")
         void shouldAuthenticateUser() throws Exception {
-            LoginRequest request = new LoginRequest(
-                    "361629708",
-                    "1234321",
-                    false
-            );
+            LoginRequest request = new LoginRequest(EXISTING_PHONE, "1234321", false);
+
+            String body = mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.token").exists())
+                    .andReturn().getResponse().getContentAsString();
+
+            String token = JsonPath.read(body, "$.token");
+            mockMvc().perform(get("/users/me")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.phone").value(EXISTING_PHONE))
+                    .andExpect(jsonPath("$.email").value(EXISTING_EMAIL));
+        }
+
+        @Test
+        @DisplayName("Should authenticate user by email and password")
+        void shouldAuthenticateUserByEmail() throws Exception {
+            LoginRequest request = new LoginRequest("HAJIVANDTAHA@gmail.com", "1234321", false);
 
             mockMvc().perform(post(BASE_URL)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.token").exists())
-                    .andDo(print());
+                    .andExpect(jsonPath("$.token").isString());
         }
 
         @TestWithLocale
         @DisplayName("Should return 401 when credentials are invalid")
         void shouldReturnUnauthorized_whenCredentialsAreInvalid(Language language) throws Exception {
-            LoginRequest request = new LoginRequest(
-                    "00000000000",
-                    "88888888888",
-                    false
-            );
+            LoginRequest request = new LoginRequest("00000000000", "88888888888", false);
 
             mockMvc().perform(post(BASE_URL)
                             .locale(language.getLocale())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.message")
-                            .value(message(
-                                    "authentication.invalid",
-                                    language.getLocale()
-                            )));
+                    .andExpect(jsonPath("$.message").value(message("authentication.invalid", language.getLocale())));
         }
 
         @TestWithLocale
         @DisplayName("Should return 400 when login request validation fails")
         void shouldReturnBadRequest_whenRequestIsInvalid(Language language) throws Exception {
-            LoginRequest request = new LoginRequest(
-                    null,
-                    null,
-                    false
-            );
+            LoginRequest request = new LoginRequest(null, null, false);
 
             mockMvc().perform(post(BASE_URL)
                             .locale(language.getLocale())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.message")
-                            .value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.username")
-                            .value(message("username.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.password")
-                            .value(message("password.required", language.getLocale())));
+                    .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
+                    .andExpect(jsonPath("$.fieldErrors.username[0]").value(message("username.required", language.getLocale())))
+                    .andExpect(jsonPath("$.fieldErrors.password[0]").value(message("password.required", language.getLocale())));
+        }
+
+    }
+
+    @Nested
+    @DisplayName("POST " + BASE_URL + "/otp (SMS & Email)")
+    class OtpLogin {
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should send OTP by SMS, verify, enforce cooldown & single-use burn")
+        void shouldLoginWithSmsOtp() throws Exception {
+            var sendRequest = new OtpSendRequest(EXISTING_PHONE, LoginType.SMS);
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(sendRequest)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.channel").value("SMS"))
+                    .andExpect(jsonPath("$.destination").value("36****08"))
+                    .andExpect(jsonPath("$.expiresInSeconds").value(120));
+
+            ArgumentCaptor<SendSmsEvent> smsCaptor = ArgumentCaptor.forClass(SendSmsEvent.class);
+            verify(smsService, atLeastOnce()).send(smsCaptor.capture());
+            String code = smsCaptor.getValue().params().getFirst();
+            assertThat(code).matches("\\d{6}");
+
+            // Cooldown should reject immediate resend
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(sendRequest)))
+                    .andExpect(status().isUnprocessableContent());
+
+            // Verify succeeds and returns JWT
+            var verifyRequest = new OtpVerifyRequest(EXISTING_PHONE, code, LoginType.SMS, false);
+            String verifyBody = mockMvc().perform(post(BASE_URL + "/otp/verify")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(verifyRequest)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.token").isString())
+                    .andReturn().getResponse().getContentAsString();
+
+            String token = JsonPath.read(verifyBody, "$.token");
+            mockMvc().perform(get("/users/me")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.phone").value(EXISTING_PHONE));
+
+            // Single-use: replay must fail with 401
+            mockMvc().perform(post(BASE_URL + "/otp/verify")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(verifyRequest)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should send OTP by Email, normalize email, and issue JWT")
+        void shouldLoginWithEmailOtp() throws Exception {
+            var sendRequest = new OtpSendRequest("HAJIVANDTAHA@gmail.com", LoginType.EMAIL);
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(sendRequest)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.channel").value("EMAIL"))
+                    .andExpect(jsonPath("$.destination").value("h***@gmail.com"))
+                    .andExpect(jsonPath("$.expiresInSeconds").value(120));
+
+            ArgumentCaptor<SendEmailEvent> emailCaptor = ArgumentCaptor.forClass(SendEmailEvent.class);
+            verify(emailService, atLeastOnce()).send(emailCaptor.capture());
+            String code = extractOtpCode(emailCaptor.getValue().body());
+
+            var verifyRequest = new OtpVerifyRequest(EXISTING_EMAIL, code, LoginType.EMAIL, true);
+            String verifyBody = mockMvc().perform(post(BASE_URL + "/otp/verify")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(verifyRequest)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.token").isString())
+                    .andReturn().getResponse().getContentAsString();
+
+            String token = JsonPath.read(verifyBody, "$.token");
+            mockMvc().perform(get("/users/me")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.email").value(EXISTING_EMAIL));
+        }
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should lock out OTP after max failed verification attempts")
+        void shouldRejectBruteForceAfterMaxAttempts() throws Exception {
+            var sendRequest = new OtpSendRequest(EXISTING_EMAIL, LoginType.EMAIL);
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(sendRequest)))
+                    .andExpect(status().isOk());
+
+            ArgumentCaptor<SendEmailEvent> emailCaptor = ArgumentCaptor.forClass(SendEmailEvent.class);
+            verify(emailService).send(emailCaptor.capture());
+            String realCode = extractOtpCode(emailCaptor.getValue().body());
+
+            var wrong = new OtpVerifyRequest(EXISTING_EMAIL, "000000", LoginType.EMAIL, false);
+            for (int i = 0; i < 5; i++) {
+                mockMvc().perform(post(BASE_URL + "/otp/verify")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(jsonMapper().writeValueAsString(wrong)))
+                        .andExpect(status().isUnauthorized());
+            }
+
+            // Real code must now also fail because entry was burned on lockout
+            var realAttempt = new OtpVerifyRequest(EXISTING_EMAIL, realCode, LoginType.EMAIL, false);
+            mockMvc().perform(post(BASE_URL + "/otp/verify")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(realAttempt)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should not send email or leak account existence for unknown email")
+        void shouldNotLeakAccountExistence_whenEmailUnknown() throws Exception {
+            var sendRequest = new OtpSendRequest("unknown@example.com", LoginType.EMAIL);
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(sendRequest)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.destination").value("u***@example.com"));
+
+            verify(emailService, never()).send(any());
+        }
+
+        @Test
+        @DisplayName("Should return 422 for unsupported channel or malformed email")
+        void shouldRejectUnsupportedChannelOrMalformedEmail() throws Exception {
+            var passwordChannel = new OtpSendRequest(EXISTING_PHONE, LoginType.PASSWORD);
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(passwordChannel)))
+                    .andExpect(status().isUnprocessableContent());
+
+            var badEmail = new OtpSendRequest("not-an-email", LoginType.EMAIL);
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(badEmail)))
+                    .andExpect(status().isUnprocessableContent());
         }
 
     }
@@ -92,30 +263,38 @@ class AuthControllerTest extends BaseControllerTest {
         @Test
         @DisplayName("Should validate a valid JWT")
         void shouldValidateToken() throws Exception {
-            String token = "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIzNjE2Mjk3MDgiLCJhdWQiOiJzYXNoaWEtZWNvbW1lcmNlIiwic2NwIjpbIlVQREFURV9DQVRFR09SWSIsIlVQREFURV9UQUciLCJERUxFVEVfU0VSVklDRSIsIkRFTEVURV9PUkRFUiIsIkRFTEVURV9BVFRSSUJVVEUiLCJDUkVBVEVfVEFHIiwiREVMRVRFX0RJU0NPVU5UIiwiUkVBRF9BTExfRElTQ09VTlRTIiwiUkVBRF9TRVJWSUNFX0dST1VQIiwiUkVBRF9BTExfU0VSVklDRV9HUk9VUFMiLCJSRUFEX0RJU0NPVU5UIiwiUkVBRF9BTExfQVRUUklCVVRFX1RZUEVTIiwiQ1JFQVRFX0NBVEVHT1JZIiwiQ1JFQVRFX0FUVFJJQlVURSIsIlVQREFURV9QUk9EVUNUIiwiQ1JFQVRFX1NFUlZJQ0UiLCJSRUFEX0FMTF9UQUdTIiwiVVBEQVRFX1NFUlZJQ0UiLCJERUxFVEVfUFJPRFVDVCIsIkRFTEVURV9DQVRFR09SWSIsIlJPTEVfU1VQRVJfQURNSU4iLCJSRUFEX0FMTF9BVFRSSUJVVEVTIiwiVVBEQVRFX0RJU0NPVU5UIiwiUkVBRF9BTExfU0VSVklDRVMiLCJDUkVBVEVfU0VSVklDRV9HUk9VUCIsIlJFQURfQVRUUklCVVRFIiwiUkVBRF9BTExfQ0FURUdPUklFUyIsIlVQREFURV9TRVJWSUNFX0dST1VQIiwiUkVBRF9PUkRFUiIsIlJPTEVfU0hPUF9PV05FUiIsIkRFTEVURV9UQUciLCJVUERBVEVfT1JERVIiLCJSRUFEX1NFUlZJQ0UiLCJSRUFEX1RBRyIsIkRFTEVURV9TRVJWSUNFX0dST1VQIiwiVVBEQVRFX0FUVFJJQlVURSIsIkNSRUFURV9PUkRFUiIsIkNSRUFURV9QUk9EVUNUIiwiUkVBRF9DQVRFR09SWSIsIlJFQURfQUxMX1BST0RVQ1RTIiwiUkVBRF9BTExfT1JERVJTIiwiUkVBRF9QUk9EVUNUIiwiQ1JFQVRFX0RJU0NPVU5UIiwiRkFDVE9SX1BBU1NXT1JEIl0sImlzcyI6Imh0dHBzOi8vc2FzaGlhLmRldiIsImV4cCI6MTc4NzI4NTM1MSwiaWF0IjoxNzgzNjg1MzUxLCJqdGkiOiJlMDdmNjQ5Zi1jY2E2LTQ2M2MtYjA3Yi05NGEzYjE4YTA0MzkifQ.D_-CBn9n-oIjAwBsVLROp9QzqzV6if7UPXxrMiPEmDYhhSj1V5WYUDnJuWxvpD6C1IpCG2GkHHFHgVM__GrUcA";
+            LoginRequest request = new LoginRequest(EXISTING_PHONE, "1234321", false);
+            String loginBody = mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            String token = JsonPath.read(loginBody, "$.token");
 
             mockMvc().perform(post(BASE_URL + "/validate")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .header(
-                                    "Authorization", "Bearer " + token
-                            ))
+                            .header("Authorization", "Bearer " + token))
                     .andExpect(status().isOk());
         }
 
-        @Test
+        @TestWithLocale
         @DisplayName("Should return 401 when JWT is invalid")
-        void shouldReturnUnauthorized_whenTokenIsInvalid() throws Exception {
+        void shouldReturnUnauthorized_whenTokenIsInvalid(Language language) throws Exception {
             mockMvc().perform(post(BASE_URL + "/validate")
+                            .locale(language.getLocale())
                             .contentType(MediaType.APPLICATION_JSON)
-                            .header(
-                                    "Authorization",
-                                    "Bearer invalid-token"
-                            ))
+                            .header("Authorization", "Bearer invalid-token"))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.message")
-                            .value("authentication.invalid"));
+                    .andExpect(jsonPath("$.error").value("AUTHENTICATION_FAILED"))
+                    .andExpect(jsonPath("$.message").value(message("authentication.invalid", language.getLocale())));
         }
 
+    }
+
+    private static String extractOtpCode(String body) {
+        Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(body);
+        assertThat(matcher.find()).isTrue();
+        return matcher.group(1);
     }
 
 }

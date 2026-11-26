@@ -14,17 +14,18 @@ import com.sashia.ecommerce.billing.payment.opg.dto.PaymentInitiateResult;
 import com.sashia.ecommerce.billing.payment.opg.dto.PaymentVerifyRequest;
 import com.sashia.ecommerce.billing.payment.opg.dto.PaymentVerifyResult;
 import com.sashia.ecommerce.identity.user.User;
-import com.sashia.ecommerce.identity.user.UserRepository;
+import com.sashia.ecommerce.identity.user.UserService;
 import com.sashia.ecommerce.ordering.order.Order;
-import com.sashia.ecommerce.ordering.order.OrderRepository;
 import com.sashia.ecommerce.ordering.order.OrderService;
 import com.sashia.ecommerce.ordering.order.dto.OrderStatusType;
 import com.sashia.shared.exception.BusinessRuleException;
+import com.sashia.shared.exception.InvalidResourceException;
 import com.sashia.shared.exception.ResourceNotFoundException;
 import com.sashia.shared.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.Optional;
 
@@ -33,12 +34,22 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class PaymentServiceImpl implements PaymentService {
 
+    private final UserService userService;
     private final OrderService orderService;
-    private final UserRepository userRepository;
     private final PaymentLockService lockService;
-    private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentGatewayRegistry gatewayRegistry;
+
+    private static PaymentVerifyResult alreadyPaidResult(PaymentGatewayType gatewayType, Payment payment) {
+        return new PaymentVerifyResult(
+                gatewayType,
+                PaymentStatus.PAID,
+                payment.getAuthority(),
+                payment.getReferenceId(),
+                payment.getFeeType(),
+                payment.getFee() != 0 ? payment.getFee() : null
+        );
+    }
 
     @Override
     @Transactional
@@ -53,33 +64,52 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
-    public Optional<PaymentDTO> get(Long id) {
+    public Optional<PaymentDTO> read(Long id) {
         return paymentRepository.findById(id).map(PaymentMapper::toDTO);
     }
 
     @Override
-    public Optional<PaymentDTO> getByAuthority(String authority) {
+    public Optional<PaymentDTO> readByAuthority(String authority) {
         return paymentRepository.findByAuthority(authority).map(PaymentMapper::toDTO);
     }
 
+    /* ********************************** HELPERS ************************************* */
+
     @Override
+    @Transactional
     public PaymentVerifyResult verifyCallback(String authority, String status, PaymentGatewayType gatewayType) {
-        return null;
+        if (!StringUtils.hasText(authority)) {
+            throw new InvalidResourceException("payment.callback.invalid");
+        }
+
+        Payment payment = paymentRepository.findByAuthorityWithOrder(authority)
+                .orElseThrow(() -> new ResourceNotFoundException("payment.not.found"));
+
+        PaymentGatewayType resolvedGateway = gatewayType != null ? gatewayType : PaymentGatewayType.ZARINPAL;
+        Long orderId = payment.getOrder().getId();
+
+        return lockService.execute(orderId, () -> {
+            if (payment.getStatus() == PaymentStatus.PAID) {
+                return alreadyPaidResult(resolvedGateway, payment);
+            }
+            if (!"OK".equalsIgnoreCase(status)) {
+                payment.setStatus(PaymentStatus.FAILED);
+                paymentRepository.save(payment);
+                return new PaymentVerifyResult(resolvedGateway, PaymentStatus.FAILED, authority, null, null, null);
+            }
+            return doVerify(new PaymentVerifyRequest(resolvedGateway, authority, payment.getAmount(), orderId));
+        });
     }
 
-    // -------------------------------------------------------------------------
-    // Internal
-    // -------------------------------------------------------------------------
-
     private PaymentInitiateResult doInitiate(PaymentInitiateRequest request) {
-        Order order = orderRepository.findById(request.orderId())
+        Order order = orderService.findEntityById(request.orderId())
                 .orElseThrow(() -> new ResourceNotFoundException("order.not.found"));
 
         if (order.getStatus() != OrderStatusType.PENDING) {
             throw new BusinessRuleException("payment.order.status.not.pending");
         }
 
-        User user = userRepository.findById(SecurityUtils.getCurrentUserId())
+        User user = userService.findEntityById(SecurityUtils.getCurrentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("user.not.found"));
 
         boolean alreadyPaid = paymentRepository.findByOrderId(request.orderId()).stream()
@@ -99,18 +129,11 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private PaymentVerifyResult doVerify(PaymentVerifyRequest request) {
-        Payment payment = paymentRepository.findByAuthority(request.authority())
+        Payment payment = paymentRepository.findByAuthorityWithOrder(request.authority())
                 .orElseThrow(() -> new ResourceNotFoundException("payment.not.found"));
 
         if (payment.getStatus() == PaymentStatus.PAID) {
-            return new PaymentVerifyResult(
-                    request.gatewayType(),
-                    PaymentStatus.PAID,
-                    payment.getAuthority(),
-                    payment.getReferenceId(),
-                    payment.getFeeType(),
-                    payment.getFee() != 0 ? payment.getFee() : null
-            );
+            return alreadyPaidResult(request.gatewayType(), payment);
         }
 
         if (payment.getStatus() != PaymentStatus.PENDING) {
@@ -127,16 +150,11 @@ public class PaymentServiceImpl implements PaymentService {
         PaymentMapper.applyVerify(payment, result);
         paymentRepository.save(payment);
 
-        applyOrderStatusAfterPayment(payment.getOrder().getId(), result); //TODO: could be done without join
+        applyOrderStatusAfterPayment(payment.getOrder().getId(), result);
 
         return result;
     }
 
-    /**
-     * On successful gateway verify → order PENDING → PAID.
-     * On failed verify → order stays PENDING (user may retry another payment).
-     * Rejected payments do not cancel the order automatically.
-     */
     private void applyOrderStatusAfterPayment(Long orderId, PaymentVerifyResult result) {
         if (result.isSuccessful()) {
             orderService.transitionStatus(
@@ -146,6 +164,5 @@ public class PaymentServiceImpl implements PaymentService {
                             + (result.referenceId() != null ? " ref=" + result.referenceId() : "")
             );
         }
-        // FAILED: leave order PENDING so the customer can try again
     }
 }

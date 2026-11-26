@@ -26,3 +26,31 @@ databaseChangeLog:
               - column: { name: code, value: 'FREE_SHIPPING' }
               - column: { name: title, value: 'Free Shipping' }
               - column: { name: description, value: 'Removes or reduces the shipping cost.' }
+
+  - changeSet:
+      id: 1785177175591-2
+      author: Mr.Arc-T
+      changes:
+        - insert:
+            schemaName: promotion
+            tableName: types
+            columns:
+              - column: { name: code, value: 'COUPON' }
+              - column: { name: title, value: 'Coupon' }
+              - column: { name: description, value: 'Applies a discount or benefit via a promo coupon code.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: types
+            columns:
+              - column: { name: code, value: 'GIFT' }
+              - column: { name: title, value: 'Gift' }
+              - column: { name: description, value: 'Grants a free gift or gift discount on eligible items.' }
+
+        - insert:
+            schemaName: promotion
+            tableName: types
+            columns:
+              - column: { name: code, value: 'SHIPPING' }
+              - column: { name: title, value: 'Shipping Discount' }
+              - column: { name: description, value: 'Reduces shipping cost by a configured fixed or percentage discount.' }

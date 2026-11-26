@@ -39,13 +39,15 @@ public class CategoryConditionEvaluator implements ConditionEvaluator {
                 .values()
                 .stream()
                 .map(priceable -> ((ItemVariant) priceable))
-                .filter(itemVariant -> categoryIds.contains(itemVariant.getItem().getCategory().getId()))
+                .filter(itemVariant -> itemVariant.getItem() != null
+                        && itemVariant.getItem().getCategory() != null
+                        && categoryIds.contains(itemVariant.getItem().getCategory().getId()))
                 .collect(Collectors.toUnmodifiableMap(
                         ItemVariant::getId,
                         Function.identity()
                 ));
 
-        log.debug("Matched {} items for categories {}", matchedTargets, categoryIds);
+        log.debug("Matched {} items for categories {}", matchedTargets.size(), categoryIds);
 
         context.clearAndAddCandidates(CATEGORY_CONDITION_PROMOTABLE_TYPE, matchedTargets);
     }

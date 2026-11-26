@@ -1,16 +1,16 @@
 package com.sashia.ecommerce.identity.authentication.internal;
 
 import com.sashia.ecommerce.identity.authentication.AuthenticationService;
-import com.sashia.ecommerce.identity.authentication.dto.AuthenticationDTO;
-import com.sashia.ecommerce.identity.authentication.dto.AuthenticationResponse;
-import com.sashia.ecommerce.identity.authentication.dto.LoginRequest;
-import com.sashia.shared.util.SecurityUtils;
-import org.springframework.context.ApplicationEventPublisher;
+import com.sashia.ecommerce.identity.authentication.dto.*;
+import com.sashia.shared.common.JwtProperties;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -20,80 +20,90 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-import static com.sashia.shared.config.JWTConfiguration.JWT_ALGORITHM;
-
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 class AuthenticationServiceImpl implements AuthenticationService {
 
-    private static final String ISSUER = "https://sashia.dev";
-    private static final long DEFAULT_EXPIRATION_TIME = 3_600_000L; // 1 hour.
-    private static final long REMEMBER_ME_EXPIRATION_TIME = 2_592_000_000L; // 1 month
-
+    private final OtpService otpService;
     private final JwtEncoder jwtEncoder;
+    private final UserAuthCache userAuthCache;
+    private final JwtProperties jwtProperties;
     private final AuthenticationManager authenticationManager;
-    private final ApplicationEventPublisher applicationEventPublisher;
-
-    public AuthenticationServiceImpl(JwtEncoder jwtEncoder, AuthenticationManager authenticationManager, ApplicationEventPublisher applicationEventPublisher) {
-        this.jwtEncoder = jwtEncoder;
-        this.authenticationManager = authenticationManager;
-        this.applicationEventPublisher = applicationEventPublisher;
-    }
 
     @Override
-    public AuthenticationResponse authenticateAdmin(LoginRequest request) {
-        // TODO: authentication token should be dynamic ex: Username&Password - OTP
+    public AuthenticationResponse authenticate(LoginRequest request) {
+        String identifier = request.username().trim();
         UsernamePasswordAuthenticationToken authenticationToken =
-                new UsernamePasswordAuthenticationToken(request.username(), request.password());
+                new UsernamePasswordAuthenticationToken(identifier, request.password());
 
         Authentication authentication = authenticationManager.authenticate(authenticationToken);
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        return new AuthenticationResponse(generateToken(authentication, request.rememberMe()));
+        UserAuthCache.CachedAuthUser user = userAuthCache.loadByIdentifier(identifier);
+        if (user == null) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+        return new AuthenticationResponse(issueToken(user, authentication.getAuthorities(), "pwd", request.rememberMe()));
     }
 
     @Override
-    public AuthenticationDTO authenticateCustomer(AuthenticationDTO authentication) {
-        return null;
-//        return new AuthenticationDTO(
-//                120,
-//                smsService.getOrCreateTtl(authentication.username()),
-//                false,
-//                userService.existsByPhone(authentication.username()), //TODO
-//                authentication.username()
-//        );?
+    public OtpSendResponse sendOtp(OtpSendRequest request) {
+        return otpService.issue(request.channel(), request.identifier());
     }
 
-    // =================================== HELPERS ===================================
+    @Override
+    public AuthenticationResponse verifyOtp(OtpVerifyRequest request) {
+        OtpAuthenticationToken authRequest =
+                new OtpAuthenticationToken(request.identifier(), request.code(), request.channel());
 
-    private String generateToken(Authentication authentication, boolean rememberMe) {
-        List<String> authorities = authentication.getAuthorities()
-                .stream()
+        Authentication authentication = authenticationManager.authenticate(authRequest);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        String identifier = otpService.normalizeIdentifier(request.channel(), request.identifier());
+        UserAuthCache.CachedAuthUser user = switch (request.channel()) {
+            case SMS -> userAuthCache.loadByPhone(identifier);
+            case EMAIL -> userAuthCache.loadByEmail(identifier);
+            case PASSWORD -> throw new BadCredentialsException("Unsupported OTP channel");
+        };
+        if (user == null) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+        String amr = request.channel() == LoginType.EMAIL ? "email_otp" : "sms_otp";
+        return new AuthenticationResponse(issueToken(user, authentication.getAuthorities(), amr, request.rememberMe()));
+    }
+
+    /* ********************************** HELPERS ************************************* */
+
+    private String issueToken(
+            UserAuthCache.CachedAuthUser user,
+            Collection<? extends GrantedAuthority> grantedAuthorities,
+            String amr,
+            boolean rememberMe
+    ) {
+        List<String> authorities = grantedAuthorities.stream()
                 .map(GrantedAuthority::getAuthority)
                 .toList();
 
         Instant now = Instant.now();
-        Instant validity;
-        if (rememberMe) {
-            validity = now.plus(REMEMBER_ME_EXPIRATION_TIME, ChronoUnit.SECONDS);
-        } else {
-            validity = now.plus(DEFAULT_EXPIRATION_TIME, ChronoUnit.SECONDS);
-        }
+        long ttlSeconds = rememberMe ? jwtProperties.rememberMeTtlSeconds() : jwtProperties.accessTokenTtlSeconds();
+        Instant validity = now.plus(ttlSeconds, ChronoUnit.SECONDS);
 
         JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
                 .id(UUID.randomUUID().toString())
-                .subject(authentication.getName())
-                .issuer(ISSUER)
+                .subject(user.username())
+                .issuer(jwtProperties.issuer())
                 .issuedAt(now)
                 .expiresAt(validity)
-                .audience(List.of("sashia-ecommerce")) //TODO: configuration constant is needed !
-                .claim("scp", authorities) //TODO: configuration constant is needed !
-                .claim("amr", "something") //TODO: Authentication method reference
-                .claim("vip", SecurityUtils.getCurrentUserVipGroup());
+                .audience(List.of(jwtProperties.audience()))
+                .claim("uid", user.id())
+                .claim("vip", user.vipGroup())
+                .claim("scp", authorities)
+                .claim("amr", amr);
 
-        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        JwsHeader jwsHeader = JwsHeader.with(MacAlgorithm.HS512).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, builder.build())).getTokenValue();
     }
 

@@ -209,7 +209,7 @@ class TagControllerTest extends BaseControllerTest {
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("tag.name.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("tag.name.required", language.getLocale())));
         }
 
         @TestWithLocale
@@ -224,7 +224,7 @@ class TagControllerTest extends BaseControllerTest {
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("tag.name.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("tag.name.required", language.getLocale())));
         }
 
         @TestWithLocale
@@ -239,7 +239,7 @@ class TagControllerTest extends BaseControllerTest {
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("tag.name.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("tag.name.required", language.getLocale())));
         }
 
         @Test
@@ -255,7 +255,6 @@ class TagControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @Disabled("TODO: Add handler for empty request body")
         @WithMockUser(authorities = "CREATE_TAG")
         @DisplayName("Should return 400 when request body is empty")
         void shouldReturnBadRequest_whenRequestBodyEmpty() throws Exception {
@@ -317,7 +316,7 @@ class TagControllerTest extends BaseControllerTest {
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("tag.name.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("tag.name.required", language.getLocale())));
         }
 
         @TestWithLocale
@@ -332,7 +331,7 @@ class TagControllerTest extends BaseControllerTest {
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("tag.name.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("tag.name.required", language.getLocale())));
         }
 
     }

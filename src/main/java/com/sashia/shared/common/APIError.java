@@ -3,8 +3,7 @@ package com.sashia.shared.common;
 import java.util.List;
 import java.util.Map;
 
-public record APIError(
-                       String error,
+public record APIError(String error,
                        String message,
                        Map<String, List<String>> fieldErrors,
                        List<String> globalErrors) {

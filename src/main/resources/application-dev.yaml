@@ -85,7 +85,6 @@ spring:
 server:
   address: 0.0.0.0
   port: 8080
-  #  tomcat:
 
 logging:
   level:
@@ -103,3 +102,22 @@ sms:
   from: ${MELIPAYAMAK.FROM}
   password: ${MELIPAYAMAK.PASSWORD}
   username: ${MELIPAYAMAK.USERNAME}
+
+sashia:
+  notification:
+    email:
+      default-provider: ${EMAIL_PROVIDER:MOCK}
+      from: ${EMAIL_FROM:noreply@atrastones.com}
+  security:
+    otp:
+      code-length: 6
+      ttl-seconds: 120
+      resend-cooldown-seconds: 60
+      max-attempts: 5
+      pepper: ${OTP_PEPPER:dev-otp-pepper}
+    jwt:
+      secret: ${JWT_SECRET:ZjJlOGM0ZDliN2E1ZjNlNmMyZDhiNGE5ZjdlNWMzZDZiOGEyZjllN2M0ZDFiNmE4ZjNlNWM5ZDdiMmE0ZjhlNmMzZDliNWE3ZjJlNGM4ZDZiM2E5ZjVlN2MyZDRiOGE2ZjNlOWM1ZDdiMWE0ZjhlNmMyZDliN2E1ZjNlOGM0ZDZiMmE5ZjdlNWMzZDhiNmE0ZjJlOWM3ZDViM2E4ZjZlNGMyZDliN2E1ZjNlOGM2ZDQ=}
+      issuer: ${JWT_ISSUER:https://sashia.dev}
+      audience: ${JWT_AUDIENCE:sashia-ecommerce}
+      access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:3600}
+      remember-me-ttl-seconds: ${JWT_REMEMBER_ME_TTL_SECONDS:2592000}

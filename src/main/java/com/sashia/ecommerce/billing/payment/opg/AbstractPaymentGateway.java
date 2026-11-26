@@ -4,7 +4,6 @@ import com.sashia.ecommerce.billing.payment.opg.dto.PaymentInitiateRequest;
 import com.sashia.ecommerce.billing.payment.opg.dto.PaymentInitiateResult;
 import com.sashia.ecommerce.billing.payment.opg.dto.PaymentVerifyRequest;
 import com.sashia.ecommerce.billing.payment.opg.dto.PaymentVerifyResult;
-import com.sashia.shared.exception.BusinessRuleException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +22,10 @@ public abstract class AbstractPaymentGateway implements PaymentGateway {
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
+    private static long elapsed(long startedMs) {
+        return System.currentTimeMillis() - startedMs;
+    }
+
     @Override
     public final PaymentInitiateResult initiate(PaymentInitiateRequest request) {
         long started = System.currentTimeMillis();
@@ -39,6 +42,10 @@ public abstract class AbstractPaymentGateway implements PaymentGateway {
             throw e;
         }
     }
+
+    // -------------------------------------------------------------------------
+    // Hooks for subclasses
+    // -------------------------------------------------------------------------
 
     @Override
     public final PaymentVerifyResult verify(PaymentVerifyRequest request) {
@@ -58,29 +65,21 @@ public abstract class AbstractPaymentGateway implements PaymentGateway {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Hooks for subclasses
-    // -------------------------------------------------------------------------
-
     /**
      * Provider-specific payment initiation (HTTP call, map response, etc.).
      */
     protected abstract PaymentInitiateResult doInitiate(PaymentInitiateRequest request);
+
+    // -------------------------------------------------------------------------
+    // Helpers available to subclasses
+    // -------------------------------------------------------------------------
 
     /**
      * Provider-specific payment verification.
      */
     protected abstract PaymentVerifyResult doVerify(PaymentVerifyRequest request);
 
-    // -------------------------------------------------------------------------
-    // Helpers available to subclasses
-    // -------------------------------------------------------------------------
-
     protected Logger logger() {
         return log;
-    }
-
-    private static long elapsed(long startedMs) {
-        return System.currentTimeMillis() - startedMs;
     }
 }

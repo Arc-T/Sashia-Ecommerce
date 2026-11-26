@@ -6,6 +6,7 @@ import com.sashia.ecommerce.catalog.category.dto.CategoryResponse;
 import com.sashia.ecommerce.catalog.category.dto.CategorySearchRequest;
 import com.sashia.ecommerce.catalog.category.dto.CategoryUpdateRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -15,14 +16,11 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping(path = "/categories")
 class CategoryController {
 
     private final CategoryService categoryService;
-
-    CategoryController(CategoryService categoryService) {
-        this.categoryService = categoryService;
-    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('READ_ALL_CATEGORIES')")

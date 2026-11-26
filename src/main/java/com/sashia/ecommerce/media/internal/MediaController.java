@@ -4,6 +4,7 @@ import com.sashia.ecommerce.media.MediaResourceType;
 import com.sashia.ecommerce.media.MediaService;
 import com.sashia.ecommerce.media.dto.*;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,16 +17,11 @@ import java.time.Duration;
 import java.util.List;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping(path = "/media")
 class MediaController {
 
     private final MediaService mediaService;
-
-    MediaController(MediaService mediaService) {
-        this.mediaService = mediaService;
-    }
-
-    // ================================ FILES ================================
 
     @GetMapping("/files/{slug:.+}")
     @PreAuthorize("permitAll()")
@@ -34,12 +30,9 @@ class MediaController {
 
         String etag = "\"" + content.checksum() + "\"";
         if (request.checkNotModified(etag))
-            return null; // 304 already written
+            return null;
 
-        // saved files never change (the slug is unique), so they can be cached "forever"
-        CacheControl cache = content.publicContent()
-                ? CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable()
-                : CacheControl.noStore().cachePrivate();
+        CacheControl cache = CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable();
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(content.mimeType()))
@@ -51,19 +44,10 @@ class MediaController {
                 .body(content.resource());
     }
 
-    // ================================ GET ================================
-
     @GetMapping
     @PreAuthorize("hasAuthority('READ_ALL_MEDIA')")
     ResponseEntity<Page<MediaResponse>> readAll(Pageable pageable, MediaSearchRequest search) {
         return ResponseEntity.ok(mediaService.readAll(pageable, search));
-    }
-
-    @GetMapping("/drafts")
-    @PreAuthorize("hasAuthority('CREATE_MEDIA')")
-    ResponseEntity<List<MediaResponse>> readOwnDrafts(@RequestParam(required = false) MediaResourceType resourceType,
-                                                      @RequestParam(required = false) Long resourceId) {
-        return ResponseEntity.ok(mediaService.readOwnDrafts(resourceType, resourceId));
     }
 
     @GetMapping("/{id}")
@@ -79,19 +63,15 @@ class MediaController {
         return ResponseEntity.ok(mediaService.readByResource(resourceType, resourceId));
     }
 
-    // ================================ POST ================================
-
-    @PostMapping(path = "/drafts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path = {"", "/drafts"}, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('CREATE_MEDIA')")
-    ResponseEntity<List<MediaResponse>> uploadDrafts(@Valid MediaUploadRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(mediaService.uploadDrafts(request));
+    ResponseEntity<List<MediaResponse>> upload(@Valid MediaUploadRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(mediaService.upload(request));
     }
-
-    // ================================ PUT ================================
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('CREATE_MEDIA', 'UPDATE_MEDIA')")
-    ResponseEntity<?> update(@PathVariable Long id, @Valid @RequestBody MediaUpdateRequest request) {
+    ResponseEntity<Void> update(@PathVariable Long id, @Valid @RequestBody MediaUpdateRequest request) {
         mediaService.update(id, request);
         return ResponseEntity.noContent().build();
     }
@@ -104,11 +84,9 @@ class MediaController {
         return ResponseEntity.ok(mediaService.sync(resourceType, resourceId, request.mediaIds()));
     }
 
-    // ================================ DELETE ================================
-
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('CREATE_MEDIA', 'DELETE_MEDIA')")
-    ResponseEntity<?> delete(@PathVariable Long id) {
+    ResponseEntity<Void> delete(@PathVariable Long id) {
         mediaService.delete(id);
         return ResponseEntity.noContent().build();
     }

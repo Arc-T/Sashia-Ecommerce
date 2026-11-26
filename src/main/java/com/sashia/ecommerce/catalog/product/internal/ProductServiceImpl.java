@@ -18,7 +18,7 @@ import com.sashia.ecommerce.catalog.product.dto.ProductResponse;
 import com.sashia.ecommerce.catalog.product.dto.ProductUpdateRequest;
 import com.sashia.ecommerce.catalog.product.dto.ProductVariantRequest;
 import com.sashia.ecommerce.catalog.tag.Tag;
-import com.sashia.ecommerce.catalog.tag.internal.TagRepository;
+import com.sashia.ecommerce.catalog.tag.TagService;
 import com.sashia.ecommerce.media.MediaResourceType;
 import com.sashia.ecommerce.media.MediaService;
 import com.sashia.ecommerce.promotion.engine.PromotionEngine;
@@ -30,9 +30,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -43,8 +41,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ProductServiceImpl implements ProductService {
 
+    private final TagService tagService;
     private final MediaService mediaService;
-    private final TagRepository tagRepository;
     private final ItemRepository itemRepository;
     private final PromotionEngine promotionEngine;
     private final ProductRepository productRepository;
@@ -54,7 +52,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public Long create(ProductCreateRequest request) {
         Category category = findProductCategory(request.categoryId());
-        Set<Tag> tags = findTags(request.tagIds());
+        Set<Tag> tags = tagService.findAllByIds(request.tagIds());
 
         Product product = productRepository.save(ProductMapper.toEntity(request, category, tags));
 
@@ -88,7 +86,7 @@ public class ProductServiceImpl implements ProductService {
 
         requireOwnVariants(product, request.variants());
         Category category = findProductCategory(request.categoryId());
-        Set<Tag> tags = findTags(request.tagIds());
+        Set<Tag> tags = tagService.findAllByIds(request.tagIds());
 
         ProductMapper.update(product, request, category, tags);
 
@@ -98,18 +96,15 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public void delete(Long id) {
-        Product product = productRepository.findByIdWithItem(id)
-                .orElseThrow(() -> new ResourceNotFoundException("product.not.found"));
+        if (!productRepository.existsByIdAndItemDeletedAtIsNull(id))
+            throw new ResourceNotFoundException("product.not.found");
 
-        itemRepository.delete(product.getItem()); // soft delete, cascades to the variants
+        itemRepository.deleteById(id);
         mediaService.deleteByResource(MediaResourceType.PRODUCT, id);
     }
 
-    // ================================ HELPERS ================================
+    /* ********************************** HELPERS ************************************* */
 
-    /**
-     * Drafts become SAVED, saved media that are no longer listed are deleted. null = leave media alone.
-     */
     private void syncMedia(Long productId, List<Long> mediaIds) {
         if (mediaIds != null)
             mediaService.sync(MediaResourceType.PRODUCT, productId, mediaIds);
@@ -121,15 +116,6 @@ public class ProductServiceImpl implements ProductService {
         if (category.getItemType() != ItemType.PRODUCT)
             throw new BusinessRuleException("product.category.invalid");
         return category;
-    }
-
-    private Set<Tag> findTags(Set<Long> tagIds) {
-        if (CollectionUtils.isEmpty(tagIds))
-            return new LinkedHashSet<>();
-        List<Tag> tags = tagRepository.findAllById(tagIds);
-        if (tags.size() != tagIds.size())
-            throw new ResourceNotFoundException("tag.not.found");
-        return new LinkedHashSet<>(tags);
     }
 
     private void requireOwnVariants(Product product, List<ProductVariantRequest> variants) {

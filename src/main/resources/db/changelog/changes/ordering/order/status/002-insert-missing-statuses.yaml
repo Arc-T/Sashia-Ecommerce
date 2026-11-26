@@ -1,0 +1,60 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785200004000-1
+      author: Mr.Arc-T
+      changes:
+        - insert:
+            schemaName: ordering
+            tableName: order_statuses
+            columns:
+              - column: { name: name, value: 'پرداخت شده' }
+              - column: { name: type, value: 'PAID' }
+              - column: { name: active, valueBoolean: 'true' }
+
+        - insert:
+            schemaName: ordering
+            tableName: order_statuses
+            columns:
+              - column: { name: name, value: 'لغو شده' }
+              - column: { name: type, value: 'CANCELED' }
+              - column: { name: active, valueBoolean: 'true' }
+
+        - insert:
+            schemaName: ordering
+            tableName: order_statuses
+            columns:
+              - column: { name: name, value: 'رد شده' }
+              - column: { name: type, value: 'REJECTED' }
+              - column: { name: active, valueBoolean: 'true' }
+
+        - insert:
+            schemaName: ordering
+            tableName: order_statuses
+            columns:
+              - column: { name: name, value: 'بازپرداخت شده' }
+              - column: { name: type, value: 'REFUND' }
+              - column: { name: active, valueBoolean: 'true' }
+
+        - insert:
+            schemaName: ordering
+            tableName: order_statuses
+            columns:
+              - column: { name: name, value: 'تایید شده' }
+              - column: { name: type, value: 'APPROVED' }
+              - column: { name: active, valueBoolean: 'true' }
+
+        - insert:
+            schemaName: ordering
+            tableName: order_statuses
+            columns:
+              - column: { name: name, value: 'در حال آماده سازی' }
+              - column: { name: type, value: 'PROCESSING' }
+              - column: { name: active, valueBoolean: 'true' }
+
+        - insert:
+            schemaName: ordering
+            tableName: order_statuses
+            columns:
+              - column: { name: name, value: 'تکمیل شده' }
+              - column: { name: type, value: 'FINISHED' }
+              - column: { name: active, valueBoolean: 'true' }

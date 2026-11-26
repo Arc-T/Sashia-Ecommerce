@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785200005000-1
+      author: Mr.Arc-T
+      changes:
+        - addColumn:
+            schemaName: identity
+            tableName: addresses
+            columns:
+              - column:
+                  name: deleted_at
+                  type: ${timestamp_value.type}
+                  constraints:
+                    nullable: true

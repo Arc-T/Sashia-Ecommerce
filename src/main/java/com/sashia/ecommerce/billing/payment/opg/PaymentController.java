@@ -41,7 +41,8 @@ class PaymentController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('READ_PAYMENT') or isAuthenticated()")
-    ResponseEntity<PaymentDTO> get(@PathVariable Long id) {
-        return ResponseEntity.of(paymentService.get(id));
+    ResponseEntity<PaymentDTO> read(@PathVariable Long id) {
+        return ResponseEntity.of(paymentService.read(id));
     }
+
 }

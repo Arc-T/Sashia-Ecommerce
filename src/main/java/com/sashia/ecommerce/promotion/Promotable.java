@@ -2,14 +2,12 @@ package com.sashia.ecommerce.promotion;
 
 import com.sashia.ecommerce.pricing.Priceable;
 import com.sashia.ecommerce.promotion.engine.dto.AppliedPromotion;
-import jakarta.persistence.Transient;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 public interface Promotable extends Priceable {
 
-    @Transient
     List<AppliedPromotion> getAppliedPromotions();
 
     void addAppliedPromotion(AppliedPromotion appliedPromotion);
@@ -19,11 +17,7 @@ public interface Promotable extends Priceable {
     }
 
     default BigDecimal calculateTotal() {
-        return calculateSubTotal().subtract(calculateTotalDiscountAmount());
-    }
-
-    default BigDecimal calculateSubTotal() {
-        return getUnitPrice().multiply(BigDecimal.valueOf(getQuantity()));
+        return calculateSubTotal().subtract(calculateTotalDiscountAmount()).max(BigDecimal.ZERO);
     }
 
     default BigDecimal calculateTotalDiscountAmount() {

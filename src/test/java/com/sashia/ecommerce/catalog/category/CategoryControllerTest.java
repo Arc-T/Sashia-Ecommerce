@@ -216,10 +216,10 @@ class CategoryControllerTest extends BaseControllerTest {
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(message("invalid.method.params", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.name").value(message("category.name.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.url").value(message("category.url.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.icon").value(message("category.icon.required", language.getLocale())))
-                    .andExpect(jsonPath("$.details.fieldErrors.displayOrder").value(message("category.displayOrder.required", language.getLocale())));
+                    .andExpect(jsonPath("$.fieldErrors.name[0]").value(message("category.name.required", language.getLocale())))
+                    .andExpect(jsonPath("$.fieldErrors.url[0]").value(message("category.url.required", language.getLocale())))
+                    .andExpect(jsonPath("$.fieldErrors.icon[0]").value(message("category.icon.required", language.getLocale())))
+                    .andExpect(jsonPath("$.fieldErrors.displayOrder[0]").value(message("category.displayOrder.required", language.getLocale())));
         }
 
         @TestWithLocale
@@ -255,7 +255,6 @@ class CategoryControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @Disabled("TODO: Add handler for empty request body")
         @WithMockUser(authorities = "CREATE_CATEGORY")
         @DisplayName("Should return 400 when request body is empty")
         void shouldReturnBadRequest_whenRequestBodyEmpty() throws Exception {

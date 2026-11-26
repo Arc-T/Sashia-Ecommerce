@@ -7,7 +7,10 @@ import com.sashia.ecommerce.catalog.item.dto.ItemType;
 import com.sashia.ecommerce.catalog.item.variant.ItemVariant;
 import com.sashia.ecommerce.catalog.item.variant.status.ItemVariantStatusCode;
 import com.sashia.ecommerce.catalog.product.Product;
-import com.sashia.ecommerce.catalog.product.dto.*;
+import com.sashia.ecommerce.catalog.product.dto.ProductCreateRequest;
+import com.sashia.ecommerce.catalog.product.dto.ProductResponse;
+import com.sashia.ecommerce.catalog.product.dto.ProductUpdateRequest;
+import com.sashia.ecommerce.catalog.product.dto.ProductVariantRequest;
 import com.sashia.ecommerce.catalog.tag.Tag;
 import com.sashia.ecommerce.media.dto.MediaResponse;
 
@@ -27,7 +30,7 @@ public final class ProductMapper {
         item.setCategory(category);
         item.setFeatured(request.featured());
         item.setTags(tags);
-        
+
         request.variants().forEach(v -> item.addItemVariant(toVariant(v)));
 
         Product product = new Product();
@@ -88,8 +91,8 @@ public final class ProductMapper {
     }
 
     private static void apply(ItemVariant variant, ProductVariantRequest request) {
-//        variant.set(request.unitPrice());
-//        variant.setCurrency(request.currency());
+        variant.setUnitPrice(request.unitPrice());
+        variant.setCurrency(request.currency());
         variant.setStock(request.stock());
         variant.setStatus(request.stock() > 0 ? ItemVariantStatusCode.MARKETABLE : ItemVariantStatusCode.OUT_OF_STOCK);
     }

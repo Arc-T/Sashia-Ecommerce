@@ -75,25 +75,49 @@ Every feature follows this shape. `catalog/tag` is the canonical example.
 
 ### Entities
 
+Canonical example: `catalog/attribute/Attribute.java`.
+
+- Annotations in order with Lombok `@Getter` and `@Setter`:
+  ```java
+  @Getter
+  @Setter
+  @Entity
+  @Table(name = "plural_snake_case", schema = "<module>")
+  ```
+- **Remove manual boilerplate getters and setters** on entities; rely on Lombok `@Getter` / `@Setter`.
 - `Long` id + `@GeneratedValue(strategy = GenerationType.IDENTITY)`. No UUIDs.
 - `@Table(name = "plural_snake_case", schema = "<module>")` — **schema is mandatory**
   and must match the module's DB schema (`catalog`, `identity`, `ordering`, `shop`,
   `promotion`, `billing`, `media`, `notification`).
+- Leave **one blank line between every two fields** (including annotated timestamp/column fields):
+  ```java
+      @UpdateTimestamp
+      private LocalDateTime updatedAt;
+
+      private LocalDateTime deletedAt;
+  ```
 - Enums: `@Enumerated(EnumType.STRING)`, column usually named `code` or `type`.
 - Timestamps: Hibernate `@CreationTimestamp` / `@UpdateTimestamp`. Spring Data auditing
   (`@CreatedDate`/`@LastModifiedDate`/`@EnableJpaAuditing`) is **not** used.
-- Soft delete: `@SoftDelete` or `@SoftDelete(strategy = SoftDeleteType.TIMESTAMP)` +
-  `deletedAt`, only where the feature needs it (`User`, `Address`, `Item`, `ItemVariant`,
-  `Promotion`). Do not add it elsewhere.
+- Soft delete: use **`@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")`**
+  at the class level, only where the feature needs it (`User`, `Address`, `Item`,
+  `ItemVariant`, `Promotion`, `Shop`). If a `deletedAt` field is exposed on the entity,
+  annotate it with `@Column(name = "deleted_at", insertable = false, updatable = false)`
+  so Hibernate does not raise a duplicate column mapping error.
+  **Do not use `@SQLDelete` or `@SQLRestriction`** — remove/replace those with `@SoftDelete`.
 - `@Version` only on contended aggregates (`Reservation`, `Inventory`).
 - Money is `BigDecimal` in the domain, `Long` minor units in the payment gateway API layer.
-- `FetchType.LAZY` written explicitly; collections initialized inline
-  (`new HashSet<>()`, `new LinkedHashSet<>()`).
+- `FetchType.LAZY` written explicitly; initialize `Set` relations inline with **`new LinkedHashSet<>()`**.
 - No `equals`/`hashCode`, no builders, no explicit constructors, no `final` fields.
   (Consequence: entities in `Set` fields use identity equality. Follow only knowingly.)
-- Group fields under banner comments. Asterisk counts vary; match the file you edit:
-  `/* ***** TABLE RELATIONS ***** */`, `/* ***** TRANSIENT ***** */`,
-  `/* ***** GETTER & SETTERS ***** */`, `/* ***** HELPERS ***** */`.
+- Group entity sections with these exact banner comments (matching `Attribute.java`), and **do not include** `/* **** GETTER & SETTERS **** */` banner comments:
+  ```java
+  /* **************************** FOREIGN-KEY RELATIONS ***************************** */
+
+  /* ******************************* TABLE RELATIONS ******************************** */
+
+      /* ********************************** HELPERS ************************************* */
+  ```
 - Wildcard `import jakarta.persistence.*;` is the norm.
 
 Lookup/reference data uses an entity + sibling `<Name>Code` enum **in the same package**
@@ -119,10 +143,18 @@ Lookup/reference data uses an entity + sibling `<Name>Code` enum **in the same p
 ### Services
 
 - Public interface at the feature root; `@Service` implementation in `internal`.
+- **Consistent service naming:** CRUD methods use `create`, `read`, `readAll` (plus `readBy*` / `readAllMine` for scoped lookups), `update`, `delete` — avoid `get`, `getAll`, or `edit`.
+- **Every service interface and every method on it must have Javadoc comments (`/** ... */`).**
 - `@Transactional(readOnly = true)` on the class, `@Transactional` on each mutating method.
-- Constructor injection with `final` fields — prefer an explicit constructor;
-  `@RequiredArgsConstructor` is used in newer code only. Lombok is present but used
-  selectively (`README.md` claims it was removed — it is still wired in `pom.xml`).
+- Use Lombok **`@RequiredArgsConstructor`** for services, controllers, and components with
+  `private final` fields (use an explicit constructor only when non-DI initialization logic is required).
+  Order `private final` fields from shortest line to longest line.
+- Caching annotations (`@Cacheable`, `@CachePut`, `@CacheEvict`, `@Caching`) **must be placed on `public` methods**
+  and never self-invoked within the same bean (`this.method()` bypasses Spring AOP proxies).
+  Cache immutable DTOs/records rather than mutable security objects such as `UserDetails` passed to
+  `DaoAuthenticationProvider` (which calls `eraseCredentials()`).
+- Prefer `JOIN FETCH` or batched repository lookups over traversing lazy relations inside loops; keep
+  writes transactionally short and run external I/O (SMS/email/HTTP) outside long DB locks.
 - Reads return `Optional<T>`; mutations return `void`.
 - Throw `ResourceNotFoundException`, `BusinessRuleException`, or `InvalidResourceException`
   with an **i18n message key**, never a user-facing sentence:
@@ -161,7 +193,7 @@ class PaymentController {
 }
 ```
 
-- Controllers are **package-private** unless there is a reason not to be.
+- Controllers are **package-private** unless there is a reason not to be, and use `@RequiredArgsConstructor`.
 - `@RequestMapping` on a plural resource; sub-paths kebab-case
   (`/service-offerings`, `/order-charge`).
 - `@Valid` on every `@RequestBody` (`ProductController.create` is a known omission — don't copy it).
@@ -188,8 +220,7 @@ class PaymentController {
   ) { }
   ```
 - `@Nullable` / `@NonNull` (JSpecify) applied selectively for optional fields.
-- Mappers are **hand-written**. No MapStruct, no `BeanUtils`. New mappers should be
-  `final` with a `private` constructor (`OrderMapper` is the instantiable legacy exception).
+- Mappers are **hand-written**. No MapStruct, no `BeanUtils`. **Create and map DTOs in dedicated `<Feature>Mapper` classes rather than inside services or on `dto/` records** (keeping `dto/` completely decoupled from `internal/` entities; service-side DTO construction is only acceptable in special cases). New mappers should be `final` with a `private` constructor (`OrderMapper` is the instantiable legacy exception).
 - Legacy `*DTO`, `*SearchDTO`, and `Dto` names exist (`PaymentDTO`, `OrderSearchDTO`,
   `ItemDeliveryDto`) — legacy only, do not propagate.
 - Where a provider DTO and a domain DTO coexist, the provider-facing one is named
@@ -197,6 +228,22 @@ class PaymentController {
 
 ### Enums, logging, style
 
+- Order injected `private final` fields/properties in **ascending line length** (shortest to longest, top to bottom):
+  ```java
+  // Wrong
+  private final JwtEncoder jwtEncoder;
+  private final JwtProperties jwtProperties;
+  private final AuthenticationManager authenticationManager;
+  private final OtpService otpService;
+
+  // Correct
+  private final OtpService otpService;
+  private final JwtEncoder jwtEncoder;
+  private final JwtProperties jwtProperties;
+  private final AuthenticationManager authenticationManager;
+  ```
+- Use a single consistent section banner comment style (`/* ********************************** SECTION ************************************* */`) across all entities, services, controllers, and tests — never mix `// ===`, `// ---`, `// ###`, or `// ***`.
+- Use clean, clear comments for large and complex logic/sections (explaining non-obvious flow and invariants). Keep simple CRUD code uncluttered.
 - One PascalCase enum per file, `UPPER_SNAKE_CASE` constants, placed near its owner.
 - Rich enums are welcome (transition tables, nested records) — `OrderStatusType` keeps its
   transitions in an immutable `EnumMap`; `ZarinpalResponse.Data` is a nested record.
@@ -272,8 +319,11 @@ src/main/resources/sms/melipayamak.yml
 
 - `com.sashia.shared.BaseControllerTest` is the shared base: `@SpringBootTest` with
   autowired `MockMvc`, `ObjectMapper`, `MessageSource`.
-- Support classes: `TestWithLocale`, `Language` (locale enum, test-only), `WithSashiaUser`,
-  `WithSashiaUserSecurityContextFactory`.
+- Support classes: `TestWithLocale`, `Language` (locale enum, test-only), `WithDefaultUser`,
+  `WithSashiaUserSecurityContextFactory` (populates a `JwtAuthenticationToken` matching Bearer JWT auth).
+- **Security annotations in tests**: use **`@WithMockUser`** for almost all tests; use
+  **`@WithDefaultUser`** only when the exercised service/controller reads user details via
+  `SecurityUtils` (such as `OrderServiceImpl` or `UserController#me`).
 - Class names: `<Class>Test`. Methods: `should<Behaviour>` (e.g. `shouldCreateTag`).
   Test classes are package-private.
 - Group endpoints with `@Nested` + `@DisplayName`; cover locales with `@ParameterizedTest`
@@ -294,8 +344,6 @@ src/main/resources/sms/melipayamak.yml
 - Commented-out entities (`catalog/item/variant/status/ItemVariantStatus.java`).
 - `*DTO` / `*SearchDTO` / `Dto` legacy naming.
 - `ProductController.create` missing `@Valid`.
-- Controller tests asserting `$.details.fieldErrors` (stale vs `GlobalExceptionHandler`).
-- `Shop.deletedAt` present without `@SoftDelete`.
 - Entities used in `Set` without `equals`/`hashCode`.
 - Cross-module repository access (`README.md`: product media, user details).
 - `@ConfigurationProperties` classes registered ad hoc — only add one to the

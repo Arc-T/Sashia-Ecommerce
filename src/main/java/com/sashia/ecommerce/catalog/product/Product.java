@@ -22,14 +22,4 @@ public class Product {
     @Lob
     private String description;
 
-    /* ******************************* TABLE RELATIONS ******************************** */
-
-//    @OneToMany(fetch = FetchType.LAZY, mappedBy = "product")
-//    private Set<Media> media = new HashSet<>();
-
-//    @OneToMany(fetch = FetchType.LAZY, mappedBy = "product")
-//    private Set<ProductComments> comments = new HashSet<>();
-
-    /* ****************************** GETTER & SETTERS ******************************** */
-
 }
