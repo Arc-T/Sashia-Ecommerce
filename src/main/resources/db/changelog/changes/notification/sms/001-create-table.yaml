@@ -24,26 +24,26 @@ databaseChangeLog:
 
               - column:
                   name: status_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: template_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: text
-                  type: ${long_text.type}
+                  type: ${text.type}
                   remarks: Supports Persian text
                   constraints:
                     nullable: false
 
               - column:
                   name: response
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: true
 
@@ -55,14 +55,14 @@ databaseChangeLog:
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 

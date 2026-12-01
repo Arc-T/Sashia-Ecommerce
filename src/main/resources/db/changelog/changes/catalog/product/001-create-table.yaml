@@ -16,7 +16,7 @@ databaseChangeLog:
 
               - column:
                   name: description
-                  type: ${long_text.type}
+                  type: ${text.type}
                   constraints:
                     nullable: true
 

@@ -29,20 +29,20 @@ databaseChangeLog:
 
               - column:
                   name: usage_limit
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: usage_count
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   defaultValueNumeric: '0'
                   constraints:
                     nullable: false
 
               - column:
                   name: usage_limit_per_user
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: true
 
@@ -55,32 +55,32 @@ databaseChangeLog:
 
               - column:
                   name: valid_from
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: valid_until
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: deleted_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 

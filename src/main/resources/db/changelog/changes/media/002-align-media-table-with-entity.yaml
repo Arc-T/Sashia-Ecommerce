@@ -10,11 +10,11 @@ databaseChangeLog:
             columns:
               - column:
                   name: storage_key
-                  type: ${short_text.type}
+                  type: ${string.type}
                   remarks: Relative key used to load and delete the stored file.
               - column:
                   name: original_name
-                  type: ${short_text.type}
+                  type: ${string.type}
                   remarks: Sanitized client-provided display name.
               - column:
                   name: owner_id
@@ -22,12 +22,12 @@ databaseChangeLog:
                   remarks: User who uploaded the media.
               - column:
                   name: display_order
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   defaultValueNumeric: 0
                   remarks: Position of the media within its resource.
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   remarks: Last update timestamp.
 
         - dropNotNullConstraint:

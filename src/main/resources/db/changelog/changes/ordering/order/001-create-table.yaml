@@ -29,14 +29,14 @@ databaseChangeLog:
 
               - column:
                   name: item_type
-                  type: ${short_text.type}
+                  type: ${string.type}
                   remarks: indicates which type of item (Service offering, product etc ...) is being ordered.
                   constraints:
                     nullable: false
 
               - column:
                   name: order_number
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: false
 
@@ -144,14 +144,14 @@ databaseChangeLog:
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 
