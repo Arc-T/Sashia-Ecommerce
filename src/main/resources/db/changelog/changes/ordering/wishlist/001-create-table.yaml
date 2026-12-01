@@ -17,19 +17,19 @@ databaseChangeLog:
 
               - column:
                   name: user_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: product_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false

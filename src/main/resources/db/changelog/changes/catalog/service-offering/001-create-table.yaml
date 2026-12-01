@@ -24,7 +24,7 @@ databaseChangeLog:
 
               - column:
                   name: description
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: true
 

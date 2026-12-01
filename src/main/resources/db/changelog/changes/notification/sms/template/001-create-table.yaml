@@ -17,27 +17,27 @@ databaseChangeLog:
 
               - column:
                   name: name
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: message
-                  type: ${long_text.type}
+                  type: ${text.type}
                   remarks: Supports Persian messages
                   constraints:
                     nullable: false
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 

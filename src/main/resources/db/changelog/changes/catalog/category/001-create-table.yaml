@@ -47,7 +47,7 @@ databaseChangeLog:
 
               - column:
                   name: display_order
-                  type: ${small_integer.type}
+                  type: ${small_int.type}
                   defaultValueNumeric: '0'
                   constraints:
                     nullable: false
@@ -60,14 +60,14 @@ databaseChangeLog:
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 

@@ -16,23 +16,23 @@ databaseChangeLog:
 
               - column:
                   name: completion_date
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
 
               - column:
                   name: event_type
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: listener_id
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: publication_date
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: false
 
@@ -48,11 +48,11 @@ databaseChangeLog:
 
               - column:
                   name: completion_attempts
-                  type: ${integer_value.type}
+                  type: ${int.type}
 
               - column:
                   name: last_resubmission_date
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
 
         - addPrimaryKey:
             schemaName: platform

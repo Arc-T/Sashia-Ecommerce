@@ -17,13 +17,13 @@ databaseChangeLog:
 
               - column:
                   name: user_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: order_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
@@ -36,7 +36,7 @@ databaseChangeLog:
 
               - column:
                   name: amount
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   remarks: Amount in Toman
                   constraints:
                     nullable: false
@@ -50,14 +50,14 @@ databaseChangeLog:
 
               - column:
                   name: authority
-                  type: ${short_text.type}
+                  type: ${string.type}
                   remarks: Payment gateway authority code
                   constraints:
                     nullable: true
 
               - column:
                   name: reference_id
-                  type: ${short_text.type}
+                  type: ${string.type}
                   remarks: Gateway reference ID
                   constraints:
                     nullable: true
@@ -70,20 +70,20 @@ databaseChangeLog:
 
               - column:
                   name: fee
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   remarks: Fee in Toman
                   constraints:
                     nullable: true
 
               - column:
                   name: description
-                  type: ${long_text.type}
+                  type: ${text.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false

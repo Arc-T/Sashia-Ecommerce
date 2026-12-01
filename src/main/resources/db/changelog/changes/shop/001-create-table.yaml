@@ -30,7 +30,7 @@ databaseChangeLog:
 
               - column:
                   name: address_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
@@ -43,24 +43,24 @@ databaseChangeLog:
 
               - column:
                   name: description
-                  type: ${long_text.type}
+                  type: ${text.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
 
               - column:
                   name: deleted_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
 
         - addPrimaryKey:
             schemaName: shop

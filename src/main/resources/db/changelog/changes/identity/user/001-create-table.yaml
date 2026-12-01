@@ -29,7 +29,7 @@ databaseChangeLog:
 
               - column:
                   name: email
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: true
 
@@ -41,20 +41,20 @@ databaseChangeLog:
 
               - column:
                   name: password
-                  type: ${short_text.type}
+                  type: ${string.type}
                   remarks: Hashed password (e.g., bcrypt)
                   constraints:
                     nullable: false
 
               - column:
                   name: user_group_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: vip_group_id
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
@@ -73,20 +73,20 @@ databaseChangeLog:
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: deleted_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 

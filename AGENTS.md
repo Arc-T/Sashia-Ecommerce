@@ -227,8 +227,8 @@ in entity annotations.
   `master.yaml`: `identity/role/001-insert-data.yaml`, `identity/permission/001-insert-data.yaml`,
   `identity/role/permission/001-insert-data.yaml`, `identity/user/group/role/001-insert-data.yaml`.)
 - Never write raw vendor types. Reference the shared type properties:
-  `${id.type}`, `${price.type}` (`DECIMAL(12,2)`), `${integer_value.type}`,
-  `${timestamp_value.type}`, `${uuid.type}` — defined in
+  `${id.type}`, `${price.type}` (`DECIMAL(12,2)`), `${int.type}`,
+  `${timestamp.type}`, `${uuid.type}` — defined in
   `db/changelog/postgresql-type.yaml` with a matching `h2-type.yml` for tests.
 - Constraint naming: `pk_<table>`, `fk_<table>_<ref>`, `idx_<table>_<column>`.
 - Every `createTable` declares `schemaName`, `remarks`, and explicit `nullable: false`.
