@@ -7,7 +7,6 @@ import com.sashia.ecommerce.catalog.service.offering.dto.ServiceUpdateDTO;
 import com.sashia.shared.BaseControllerTest;
 import com.sashia.shared.Language;
 import com.sashia.shared.TestWithLocale;
-import com.sashia.shared.exception.InvalidResourceException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,6 @@ import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -169,16 +167,15 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
 
         @TestWithLocale
         @WithMockUser(authorities = "READ_SERVICE")
-        @DisplayName("Should return 422 when service ID doesn't exist")
-        void shouldReturnUnprocessableContent_whenIdDoesNotExist(Language language) throws Exception {
+        @DisplayName("Should return 404 when service ID doesn't exist")
+        void shouldReturnNotFound_whenIdDoesNotExist(Language language) throws Exception {
             // When
             ResultActions result = mockMvc().perform(get(BASE_URL + "/{id}", NON_EXISTENT_SERVICE_ID)
                     .locale(language.getLocale())
                     .contentType(MediaType.APPLICATION_JSON));
 
             // Then
-            result.andExpect(status().isUnprocessableContent())
-                    .andExpect(jsonPath("$.message").value(message("service.not.found", language.getLocale())));
+            result.andExpect(status().isNotFound());
         }
 
     }
@@ -207,7 +204,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
                     .andExpect(header().string("Location", BASE_URL + "/" + NEW_SERVICE_ID));
 
             // Verify in database
-            ServiceOfferingResponse createdService = assertDoesNotThrow(() -> serviceOfferingService.get(NEW_SERVICE_ID));
+            ServiceOfferingResponse createdService = assertDoesNotThrow(() -> serviceOfferingService.read(NEW_SERVICE_ID).get());
 
             assertAll("Verify created service properties",
                     () -> assertThat(createdService.name()).isEqualTo(request.name()),
@@ -254,7 +251,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
             // Then
             result.andExpect(status().isCreated());
 
-            ServiceOfferingResponse createdService = assertDoesNotThrow(() -> serviceOfferingService.get(NEW_SERVICE_ID));
+            ServiceOfferingResponse createdService = assertDoesNotThrow(() -> serviceOfferingService.read(NEW_SERVICE_ID).get());
             assertThat(createdService.description()).isNull();
         }
 
@@ -362,7 +359,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
             result.andExpect(status().isNoContent());
 
             // Verify in database
-            ServiceOfferingResponse updatedService = assertDoesNotThrow(() -> serviceOfferingService.get(EXISTING_SERVICE_ID));
+            ServiceOfferingResponse updatedService = assertDoesNotThrow(() -> serviceOfferingService.read(EXISTING_SERVICE_ID).get());
 
             assertAll("Verify updated service properties",
                     () -> assertThat(updatedService.name()).isEqualTo(request.name()),
@@ -473,7 +470,7 @@ class ServiceOfferingControllerTest extends BaseControllerTest {
             result.andExpect(status().isNoContent());
 
             // Verify deletion
-            assertThrows(InvalidResourceException.class, () -> serviceOfferingService.get(serviceId));
+            assertThat(serviceOfferingService.read(serviceId)).isEmpty();
         }
 
         @Test

@@ -17,7 +17,7 @@ public class Inventory {
     @Version
     private Long version;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     private ItemVariant itemVariant;
 
     private String sku;

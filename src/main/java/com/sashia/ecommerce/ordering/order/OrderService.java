@@ -4,6 +4,7 @@ import com.sashia.ecommerce.ordering.order.dto.CheckoutRequest;
 import com.sashia.ecommerce.ordering.order.dto.OrderDTO;
 import com.sashia.ecommerce.ordering.order.dto.OrderSearchDTO;
 import com.sashia.ecommerce.ordering.order.dto.OrderStatusType;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -20,12 +21,12 @@ public interface OrderService {
     Long create(CheckoutRequest request);
 
     /**
-     * Read an order summary by its identifier.
+     * Read an order summary by its identifier, enforcing ownership for non-admin callers.
      */
     Optional<OrderDTO> read(Long id);
 
     /**
-     * Load the managed {@link Order} entity for internal cross-module orchestration.
+     * Load the managed {@link Order} entity with its user and order details for cross-module orchestration.
      */
     Optional<Order> findEntityById(Long id);
 
@@ -45,7 +46,13 @@ public interface OrderService {
     void update(Long id, OrderDTO order);
 
     /**
-     * Move an order to a new status and append an {@code OrderTransaction} audit row.
+     * Cancel an existing order on behalf of its owner or an administrator and restore reserved stock.
+     */
+    void cancel(Long id, @Nullable String reason);
+
+    /**
+     * Move an order to a new status, append an {@code OrderTransaction} audit row,
+     * and restore reserved stock when transitioning into a canceled or rejected state.
      *
      * @param orderId     target order
      * @param newStatus   status to apply

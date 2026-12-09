@@ -1,6 +1,9 @@
 package com.sashia.ecommerce.identity.user;
 
+import com.sashia.ecommerce.identity.authentication.UserGroup;
+import com.sashia.ecommerce.identity.user.dto.GenderType;
 import com.sashia.ecommerce.identity.user.dto.UserDTO;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -20,12 +23,30 @@ public interface UserService {
     Optional<UserDTO> readProfile(Long id);
 
     /**
+     * Register a new customer user account with duplicate-phone/email checks and default VIP group.
+     */
+    User registerCustomer(
+            String firstName,
+            String lastName,
+            String phone,
+            @Nullable String email,
+            String encodedPassword,
+            GenderType gender,
+            UserGroup customerGroup
+    );
+
+    /**
+     * Update a user's encoded password matching the supplied phone or email identifier.
+     */
+    void updatePasswordByIdentifier(String identifier, String encodedPassword);
+
+    /**
      * Create a new user account and return its identifier.
      */
     Long create(UserDTO user);
 
     /**
-     * Update mutable profile fields of an existing user.
+     * Update mutable profile fields of an existing user, validating email/phone uniqueness.
      */
     void update(Long id, UserDTO user);
 

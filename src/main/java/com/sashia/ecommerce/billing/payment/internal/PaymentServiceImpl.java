@@ -23,10 +23,12 @@ import com.sashia.shared.exception.InvalidResourceException;
 import com.sashia.shared.exception.ResourceNotFoundException;
 import com.sashia.shared.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -60,17 +62,23 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PaymentVerifyResult verify(PaymentVerifyRequest request) {
-        return lockService.execute(request.orderId(), () -> doVerify(request));
+        return lockService.execute(request.orderId(), () -> doVerify(request, true));
     }
 
     @Override
     public Optional<PaymentDTO> read(Long id) {
-        return paymentRepository.findById(id).map(PaymentMapper::toDTO);
+        return paymentRepository.findByIdWithOrderAndUser(id).map(payment -> {
+            requireOrderOwnership(payment.getOrder());
+            return PaymentMapper.toDTO(payment);
+        });
     }
 
     @Override
     public Optional<PaymentDTO> readByAuthority(String authority) {
-        return paymentRepository.findByAuthority(authority).map(PaymentMapper::toDTO);
+        return paymentRepository.findByAuthorityWithOrder(authority).map(payment -> {
+            requireOrderOwnership(payment.getOrder());
+            return PaymentMapper.toDTO(payment);
+        });
     }
 
     /* ********************************** HELPERS ************************************* */
@@ -97,13 +105,15 @@ public class PaymentServiceImpl implements PaymentService {
                 paymentRepository.save(payment);
                 return new PaymentVerifyResult(resolvedGateway, PaymentStatus.FAILED, authority, null, null, null);
             }
-            return doVerify(new PaymentVerifyRequest(resolvedGateway, authority, payment.getAmount(), orderId));
+            return doVerify(new PaymentVerifyRequest(resolvedGateway, authority, payment.getAmount(), orderId), false);
         });
     }
 
     private PaymentInitiateResult doInitiate(PaymentInitiateRequest request) {
         Order order = orderService.findEntityById(request.orderId())
                 .orElseThrow(() -> new ResourceNotFoundException("order.not.found"));
+
+        requireOrderOwnership(order);
 
         if (order.getStatus() != OrderStatusType.PENDING) {
             throw new BusinessRuleException("payment.order.status.not.pending");
@@ -128,9 +138,13 @@ public class PaymentServiceImpl implements PaymentService {
         return result;
     }
 
-    private PaymentVerifyResult doVerify(PaymentVerifyRequest request) {
+    private PaymentVerifyResult doVerify(PaymentVerifyRequest request, boolean enforceCallerOwnership) {
         Payment payment = paymentRepository.findByAuthorityWithOrder(request.authority())
                 .orElseThrow(() -> new ResourceNotFoundException("payment.not.found"));
+
+        if (enforceCallerOwnership) {
+            requireOrderOwnership(payment.getOrder());
+        }
 
         if (payment.getStatus() == PaymentStatus.PAID) {
             return alreadyPaidResult(request.gatewayType(), payment);
@@ -153,6 +167,16 @@ public class PaymentServiceImpl implements PaymentService {
         applyOrderStatusAfterPayment(payment.getOrder().getId(), result);
 
         return result;
+    }
+
+    private void requireOrderOwnership(Order order) {
+        if (SecurityUtils.hasAnyAuthority("READ_ALL_PAYMENTS", "READ_ALL_ORDERS", "ROLE_SUPER_ADMIN")) {
+            return;
+        }
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        if (order == null || order.getUser() == null || !Objects.equals(order.getUser().getId(), currentUserId)) {
+            throw new AccessDeniedException("authorization.invalid");
+        }
     }
 
     private void applyOrderStatusAfterPayment(Long orderId, PaymentVerifyResult result) {

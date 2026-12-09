@@ -5,6 +5,7 @@ import com.sashia.ecommerce.shop.dto.ShopDTO;
 import com.sashia.ecommerce.shop.dto.ShopStatus;
 import com.sashia.ecommerce.shop.dto.ShopUpdateRequest;
 import com.sashia.ecommerce.shop.member.ShopMemberService;
+import com.sashia.ecommerce.shop.member.dto.ShopMemberCreateRequest;
 import com.sashia.shared.BaseControllerTest;
 import com.sashia.shared.exception.BusinessRuleException;
 import org.junit.jupiter.api.DisplayName;
@@ -130,6 +131,50 @@ class ShopControllerTest extends BaseControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"))
                     .andExpect(jsonPath("$.fieldErrors.name").isArray());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET / POST / DELETE " + BASE_URL + "/{shopId}/members")
+    class ShopMembersEndpoints {
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @WithMockUser(authorities = {"READ_SHOP", "UPDATE_SHOP"})
+        @DisplayName("Should add, list, reject duplicate, and remove shop members via HTTP")
+        void shouldManageShopMembers() throws Exception {
+            var createReq = new ShopMemberCreateRequest(EXISTING_USER_ID, "Store manager");
+
+            mockMvc().perform(post(BASE_URL + "/{shopId}/members", EXISTING_SHOP_ID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(createReq)))
+                    .andExpect(status().isCreated());
+
+            mockMvc().perform(get(BASE_URL + "/{shopId}/members", EXISTING_SHOP_ID))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].userId").value(EXISTING_USER_ID))
+                    .andExpect(jsonPath("$[0].description").value("Store manager"));
+
+            mockMvc().perform(post(BASE_URL + "/{shopId}/members", EXISTING_SHOP_ID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(createReq)))
+                    .andExpect(status().isUnprocessableContent());
+
+            mockMvc().perform(delete(BASE_URL + "/{shopId}/members/{userId}", EXISTING_SHOP_ID, EXISTING_USER_ID))
+                    .andExpect(status().isNoContent());
+
+            mockMvc().perform(get(BASE_URL + "/{shopId}/members", EXISTING_SHOP_ID))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(0));
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("Should return 403 when user lacks authority")
+        void shouldReturnForbidden_whenLackingAuthority() throws Exception {
+            mockMvc().perform(get(BASE_URL + "/{shopId}/members", EXISTING_SHOP_ID))
+                    .andExpect(status().isForbidden());
         }
     }
 }

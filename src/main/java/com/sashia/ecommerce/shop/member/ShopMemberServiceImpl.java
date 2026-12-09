@@ -46,7 +46,7 @@ class ShopMemberServiceImpl implements ShopMemberService {
             throw new ResourceNotFoundException("shop.not.found");
         }
         return shopMemberRepository.findAllByShopId(shopId).stream()
-                .map(ShopMemberDTO::toDTO)
+                .map(ShopMemberMapper::toDTO)
                 .toList();
     }
 

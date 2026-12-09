@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785176300004-1
+      author: Mr.Arc-T
+      changes:
+        - insert:
+            schemaName: notification
+            tableName: email_statuses
+            columns:
+              - column: { name: code, value: 'PENDING' }
+              - column: { name: status, value: 'در صف ارسال' }
+
+        - insert:
+            schemaName: notification
+            tableName: email_statuses
+            columns:
+              - column: { name: code, value: 'SENT' }
+              - column: { name: status, value: 'ارسال شده' }
+
+        - insert:
+            schemaName: notification
+            tableName: email_statuses
+            columns:
+              - column: { name: code, value: 'FAILED' }
+              - column: { name: status, value: 'ارسال ناموفق' }

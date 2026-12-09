@@ -50,7 +50,7 @@ public class OrderDetails {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     private ItemVariant itemVariant;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

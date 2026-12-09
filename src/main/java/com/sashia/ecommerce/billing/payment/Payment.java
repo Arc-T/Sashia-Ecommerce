@@ -44,7 +44,7 @@ public class Payment {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)

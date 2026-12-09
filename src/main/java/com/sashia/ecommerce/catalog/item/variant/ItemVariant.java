@@ -54,7 +54,7 @@ public class ItemVariant implements Promotable {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     private Item item;
 
     /* ******************************* TABLE RELATIONS ******************************** */

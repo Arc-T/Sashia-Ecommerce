@@ -22,6 +22,13 @@ class UserController {
         return ResponseEntity.of(userService.readProfile(SecurityUtils.getCurrentUserId()));
     }
 
+    @PutMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    ResponseEntity<Void> updateMe(@RequestBody @Valid UserDTO user) {
+        userService.update(SecurityUtils.getCurrentUserId(), user);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('READ_USER')")
     ResponseEntity<UserDTO> read(@PathVariable Long id) {

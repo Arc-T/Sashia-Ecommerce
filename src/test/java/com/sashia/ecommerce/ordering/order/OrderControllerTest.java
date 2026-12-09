@@ -1,8 +1,12 @@
 package com.sashia.ecommerce.ordering.order;
 
+import com.jayway.jsonpath.JsonPath;
 import com.sashia.ecommerce.billing.payment.dto.PaymentMethodDTO;
 import com.sashia.ecommerce.catalog.item.ItemVariantResponse;
 import com.sashia.ecommerce.catalog.item.dto.ItemSummaryResponse;
+import com.sashia.ecommerce.identity.authentication.dto.LoginRequest;
+import com.sashia.ecommerce.identity.authentication.dto.RegisterRequest;
+import com.sashia.ecommerce.identity.user.dto.GenderType;
 import com.sashia.ecommerce.ordering.order.dto.CheckoutRequest;
 import com.sashia.ecommerce.ordering.order.dto.ItemDeliveryDto;
 import com.sashia.shared.*;
@@ -67,13 +71,12 @@ class OrderControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @WithMockUser
-        @DisplayName("Should return 403 when user lacks authority")
-        void shouldReturnForbidden_whenUserLacksAuthority() throws Exception {
+        @DisplayName("Should return 401 when user is not authenticated")
+        void shouldReturnUnauthorized_whenUnauthenticated() throws Exception {
             mockMvc().perform(post(BASE_URL)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(validCheckoutRequest())))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnauthorized());
         }
 
         @TestWithLocale
@@ -214,13 +217,82 @@ class OrderControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @WithMockUser
-        @DisplayName("Should return 403 when user lacks authority")
-        void shouldReturnForbidden_whenUserLacksAuthority() throws Exception {
+        @DisplayName("Should return 401 when user is not authenticated")
+        void shouldReturnUnauthorized_whenUnauthenticated() throws Exception {
             mockMvc().perform(get(BASE_URL + "/me")
                             .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    /* ************************* LIFECYCLE & OWNERSHIP ******************************** */
+
+    @Nested
+    @DisplayName("POST " + BASE_URL + "/{id}/cancel & ownership")
+    class LifecycleAndOwnership {
+
+        @Test
+        @WithDefaultUser(authorities = {"CREATE_ORDER", "READ_ORDER"})
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should allow owner to cancel a pending order")
+        void shouldCancelPendingOrder() throws Exception {
+            String location = mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(validCheckoutRequest())))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getHeader(HttpHeaders.LOCATION);
+
+            mockMvc().perform(post(location + "/cancel").param("reason", "Changed my mind"))
+                    .andExpect(status().isNoContent());
+
+            mockMvc().perform(get(location))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("CANCELED"));
+        }
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should return 403 when a different user reads or cancels another user's order")
+        void shouldReturnForbidden_whenDifferentUserAccessesOrder() throws Exception {
+            String ownerLoginBody = mockMvc().perform(post("/authentication")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(new LoginRequest("361629708", "1234321", false))))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            String ownerToken = JsonPath.read(ownerLoginBody, "$.token");
+
+            String location = mockMvc().perform(post(BASE_URL)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(validCheckoutRequest())))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getHeader(HttpHeaders.LOCATION);
+
+            var registerReq = new RegisterRequest(
+                    "Ali",
+                    "Rezaei",
+                    "09129998877",
+                    "ali.rezaei.order@example.com",
+                    "StrongPass123",
+                    GenderType.MALE,
+                    false
+            );
+            String otherRegisterBody = mockMvc().perform(post("/authentication/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(registerReq)))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            String otherToken = JsonPath.read(otherRegisterBody, "$.token");
+
+            mockMvc().perform(get(location)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken))
+                    .andExpect(status().isForbidden());
+
+            mockMvc().perform(post(location + "/cancel")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken))
                     .andExpect(status().isForbidden());
         }
+
     }
 
     /* ********************************** FIXTURES ************************************ */

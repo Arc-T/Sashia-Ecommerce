@@ -17,6 +17,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -61,13 +64,17 @@ public class MediaServiceImpl implements MediaService {
             String slug = UUID.randomUUID() + (extension.isEmpty() ? "" : "." + extension);
             String key = generateStorageKey(slug);
 
-            try (InputStream in = file.getInputStream()) {
-                storage.store(key, in);
+            String checksum;
+            try (InputStream rawIn = file.getInputStream()) {
+                MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+                DigestInputStream digestStream = new DigestInputStream(rawIn, sha256);
+                storage.store(key, digestStream);
+                checksum = HexFormat.of().formatHex(sha256.digest());
             } catch (IOException e) {
                 throw new UncheckedIOException("MEDIA_STORE_FAILED", e);
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 not available", e);
             }
-
-            String checksum = UUID.randomUUID().toString().replace("-", "").repeat(2);
 
             createdMedia.add(
                     MediaMapper.toEntity(

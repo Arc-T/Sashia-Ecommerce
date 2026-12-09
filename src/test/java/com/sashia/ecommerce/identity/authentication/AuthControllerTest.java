@@ -5,6 +5,9 @@ import com.sashia.ecommerce.identity.authentication.dto.LoginRequest;
 import com.sashia.ecommerce.identity.authentication.dto.LoginType;
 import com.sashia.ecommerce.identity.authentication.dto.OtpSendRequest;
 import com.sashia.ecommerce.identity.authentication.dto.OtpVerifyRequest;
+import com.sashia.ecommerce.identity.authentication.dto.PasswordResetRequest;
+import com.sashia.ecommerce.identity.authentication.dto.RegisterRequest;
+import com.sashia.ecommerce.identity.user.dto.GenderType;
 import com.sashia.ecommerce.notification.email.EmailService;
 import com.sashia.ecommerce.notification.email.dto.SendEmailEvent;
 import com.sashia.ecommerce.notification.sms.SmsService;
@@ -19,9 +22,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -177,7 +177,8 @@ class AuthControllerTest extends BaseControllerTest {
 
             ArgumentCaptor<SendEmailEvent> emailCaptor = ArgumentCaptor.forClass(SendEmailEvent.class);
             verify(emailService, atLeastOnce()).send(emailCaptor.capture());
-            String code = extractOtpCode(emailCaptor.getValue().body());
+            String code = emailCaptor.getValue().params().getFirst();
+            assertThat(code).matches("\\d{6}");
 
             var verifyRequest = new OtpVerifyRequest(EXISTING_EMAIL, code, LoginType.EMAIL, true);
             String verifyBody = mockMvc().perform(post(BASE_URL + "/otp/verify")
@@ -206,7 +207,7 @@ class AuthControllerTest extends BaseControllerTest {
 
             ArgumentCaptor<SendEmailEvent> emailCaptor = ArgumentCaptor.forClass(SendEmailEvent.class);
             verify(emailService).send(emailCaptor.capture());
-            String realCode = extractOtpCode(emailCaptor.getValue().body());
+            String realCode = emailCaptor.getValue().params().getFirst();
 
             var wrong = new OtpVerifyRequest(EXISTING_EMAIL, "000000", LoginType.EMAIL, false);
             for (int i = 0; i < 5; i++) {
@@ -291,10 +292,81 @@ class AuthControllerTest extends BaseControllerTest {
 
     }
 
-    private static String extractOtpCode(String body) {
-        Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(body);
-        assertThat(matcher.find()).isTrue();
-        return matcher.group(1);
+    @Nested
+    @DisplayName("POST " + BASE_URL + "/register & /password/reset")
+    class RegistrationAndPasswordReset {
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should register new customer, return JWT usable on /users/me, and reject duplicate phone")
+        void shouldRegisterCustomer() throws Exception {
+            var req = new RegisterRequest(
+                    "Sara",
+                    "Mohammadi",
+                    "09123456789",
+                    "sara.mohammadi@example.com",
+                    "StrongPass123",
+                    GenderType.FEMALE,
+                    false
+            );
+
+            String body = mockMvc().perform(post(BASE_URL + "/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(req)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.token").isString())
+                    .andReturn().getResponse().getContentAsString();
+
+            String token = JsonPath.read(body, "$.token");
+            mockMvc().perform(get("/users/me")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.phone").value("09123456789"))
+                    .andExpect(jsonPath("$.email").value("sara.mohammadi@example.com"));
+
+            mockMvc().perform(post(BASE_URL + "/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(req)))
+                    .andExpect(status().isUnprocessableContent());
+        }
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should reset password via Email OTP, evict auth cache, and accept new password")
+        void shouldResetPasswordViaEmailOtp() throws Exception {
+            // Populate auth cache with current password first
+            mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(new LoginRequest(EXISTING_EMAIL, "1234321", false))))
+                    .andExpect(status().isOk());
+
+            mockMvc().perform(post(BASE_URL + "/otp")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(new OtpSendRequest(EXISTING_EMAIL, LoginType.EMAIL))))
+                    .andExpect(status().isOk());
+
+            ArgumentCaptor<SendEmailEvent> captor = ArgumentCaptor.forClass(SendEmailEvent.class);
+            verify(emailService).send(captor.capture());
+            String code = captor.getValue().params().getFirst();
+
+            var resetReq = new PasswordResetRequest(EXISTING_EMAIL, code, LoginType.EMAIL, "NewPass12345");
+            mockMvc().perform(post(BASE_URL + "/password/reset")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(resetReq)))
+                    .andExpect(status().isNoContent());
+
+            mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(new LoginRequest(EXISTING_EMAIL, "1234321", false))))
+                    .andExpect(status().isUnauthorized());
+
+            mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(new LoginRequest(EXISTING_EMAIL, "NewPass12345", false))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.token").isString());
+        }
+
     }
 
 }

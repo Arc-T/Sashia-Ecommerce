@@ -1,6 +1,7 @@
 package com.sashia.shared.config;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -37,7 +38,8 @@ import java.util.List;
 public class SecurityConfiguration {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-            "/actuator/**",
+            "/actuator/health",
+            "/actuator/health/**",
             "/products/**",
             "/payments/callback",
             "/media/files/**",
@@ -46,9 +48,14 @@ public class SecurityConfiguration {
 
     private static final String[] PUBLIC_AUTH_ENDPOINTS = {
             "/authentication",
+            "/authentication/register",
+            "/authentication/password/reset",
             "/authentication/otp",
             "/authentication/otp/**"
     };
+
+    @Value("${sashia.security.cors.allowed-origins:https://atrastones.com,http://localhost:5173}")
+    private List<String> allowedOrigins;
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -61,11 +68,8 @@ public class SecurityConfiguration {
                 exceptionResolver.resolveException(request, response, null, accessDeniedException);
 
         CorsConfiguration cors = new CorsConfiguration();
-        cors.setAllowedOrigins(List.of(
-                "http://localhost:5173",
-                "https://atrastones.com"
-        ));
-        cors.setAllowedMethods(List.of("*"));
+        cors.setAllowedOrigins(allowedOrigins);
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
         cors.setAllowCredentials(true);
 

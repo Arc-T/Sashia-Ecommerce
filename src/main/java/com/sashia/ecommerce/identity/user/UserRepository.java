@@ -12,8 +12,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             SELECT u FROM User u
                    JOIN FETCH u.vipGroup
                    JOIN FETCH u.userGroup ug
-                        JOIN FETCH ug.roles r
-                             JOIN FETCH r.permissions
+                        LEFT JOIN FETCH ug.roles r
+                             LEFT JOIN FETCH r.permissions
             WHERE u.phone = :phone
             """)
     Optional<User> findByPhoneWithAuthorities(@Param("phone") String phone);
@@ -22,8 +22,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             SELECT u FROM User u
                    JOIN FETCH u.vipGroup
                    JOIN FETCH u.userGroup ug
-                        JOIN FETCH ug.roles r
-                             JOIN FETCH r.permissions
+                        LEFT JOIN FETCH ug.roles r
+                             LEFT JOIN FETCH r.permissions
             WHERE LOWER(u.email) = LOWER(:email)
             """)
     Optional<User> findByEmailWithAuthorities(@Param("email") String email);
@@ -32,8 +32,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             SELECT u FROM User u
                    JOIN FETCH u.vipGroup
                    JOIN FETCH u.userGroup ug
-                        JOIN FETCH ug.roles r
-                             JOIN FETCH r.permissions
+                        LEFT JOIN FETCH ug.roles r
+                             LEFT JOIN FETCH r.permissions
             WHERE u.phone = :identifier OR LOWER(u.email) = LOWER(:identifier)
             """)
     Optional<User> findByIdentifierWithAuthorities(@Param("identifier") String identifier);
@@ -41,5 +41,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByPhone(String phone);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByPhoneAndIdNot(String phone, Long id);
+
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 
 }

@@ -27,6 +27,7 @@ public class Invoice {
     private String invoiceNumber;
 
     @Embedded
+    @AttributeOverride(name = "deliveryCost", column = @Column(name = "shipping_cost"))
     private PricingDetails pricingDetails;
 
     private String billingAddress;
@@ -49,10 +50,10 @@ public class Invoice {
 
     /* ******************************* TABLE RELATIONS ******************************** */
 
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "invoice")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<InvoiceItem> items = new LinkedHashSet<>();
 
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "invoice")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<InvoiceCharge> charges = new LinkedHashSet<>();
 
 }

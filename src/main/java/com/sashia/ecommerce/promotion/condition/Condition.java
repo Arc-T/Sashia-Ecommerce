@@ -32,7 +32,7 @@ public class Condition {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     private Promotion promotion;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

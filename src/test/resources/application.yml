@@ -80,6 +80,10 @@ sashia:
       default-provider: MOCK
     email:
       default-provider: MOCK
+      from: ${EMAIL_FROM:onboarding@resend.dev}
+      resend:
+        api-key: ${RESEND_API_KEY:}
+        url: ${RESEND_API_URL:https://api.resend.com/emails}
   security:
     otp:
       code-length: 6

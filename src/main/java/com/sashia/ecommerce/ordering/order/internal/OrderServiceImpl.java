@@ -8,6 +8,7 @@ import com.sashia.ecommerce.identity.user.UserService;
 import com.sashia.ecommerce.ordering.delivery.option.DeliveryOption;
 import com.sashia.ecommerce.ordering.delivery.option.DeliveryOptionRepository;
 import com.sashia.ecommerce.ordering.order.Order;
+import com.sashia.ecommerce.ordering.order.OrderDetails;
 import com.sashia.ecommerce.ordering.order.OrderRepository;
 import com.sashia.ecommerce.ordering.order.OrderService;
 import com.sashia.ecommerce.ordering.order.dto.CheckoutRequest;
@@ -31,14 +32,22 @@ import com.sashia.shared.exception.BusinessRuleException;
 import com.sashia.shared.exception.ResourceNotFoundException;
 import com.sashia.shared.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -114,12 +123,15 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Optional<OrderDTO> read(Long id) {
-        return orderRepository.findById(id).map(OrderMapper::toDTO);
+        return orderRepository.findByIdWithDetails(id).map(order -> {
+            requireOrderAccess(order, "READ_ALL_ORDERS");
+            return OrderMapper.toDTO(order);
+        });
     }
 
     @Override
     public Optional<Order> findEntityById(Long id) {
-        return orderRepository.findById(id);
+        return orderRepository.findByIdWithDetails(id);
     }
 
     @Override
@@ -151,8 +163,18 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    public void cancel(Long id, @Nullable String reason) {
+        Order order = orderRepository.findByIdWithDetails(id)
+                .orElseThrow(() -> new ResourceNotFoundException("order.not.found"));
+        requireOrderAccess(order, "UPDATE_ORDER");
+        String note = StringUtils.hasText(reason) ? reason : "Order canceled";
+        transitionStatus(id, OrderStatusType.CANCELED, note);
+    }
+
+    @Override
+    @Transactional
     public void transitionStatus(Long orderId, OrderStatusType newStatus, String description) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdWithDetails(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("order.not.found"));
 
         OrderStatusType current = order.getStatus();
@@ -167,6 +189,11 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(newStatus);
         orderRepository.save(order);
         recordStatusTransition(order, newStatus, description);
+
+        if ((newStatus == OrderStatusType.CANCELED || newStatus == OrderStatusType.REJECTED)
+                && holdsStock(current)) {
+            releaseStock(order.getOrderDetails());
+        }
     }
 
     /* ********************************* RESOLUTION *********************************** */
@@ -208,6 +235,23 @@ public class OrderServiceImpl implements OrderService {
 
     /* ************************** PERSISTENCE SIDE-EFFECTS ************************** */
 
+    private void requireOrderAccess(Order order, String overrideAuthority) {
+        if (SecurityUtils.hasAnyAuthority(overrideAuthority, "ROLE_SUPER_ADMIN")) {
+            return;
+        }
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        if (order.getUser() == null || !Objects.equals(order.getUser().getId(), currentUserId)) {
+            throw new AccessDeniedException("authorization.invalid");
+        }
+    }
+
+    private static boolean holdsStock(OrderStatusType status) {
+        return status == OrderStatusType.PENDING
+                || status == OrderStatusType.PAID
+                || status == OrderStatusType.APPROVED
+                || status == OrderStatusType.PROCESSING;
+    }
+
     private String generateOrderNumber() {
         return "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
@@ -217,6 +261,23 @@ public class OrderServiceImpl implements OrderService {
             itemVariant.setStock(itemVariant.getStock() - itemVariant.getQuantity());
         }
         itemVariantRepository.saveAll(itemVariants);
+    }
+
+    private void releaseStock(Set<OrderDetails> details) {
+        if (details == null || details.isEmpty()) {
+            return;
+        }
+        List<ItemVariant> variants = new ArrayList<>(details.size());
+        for (OrderDetails detail : details) {
+            if (detail.getItemVariant() != null && detail.getQuantity() != null && detail.getQuantity() > 0) {
+                ItemVariant variant = detail.getItemVariant();
+                variant.setStock(variant.getStock() + detail.getQuantity());
+                variants.add(variant);
+            }
+        }
+        if (!variants.isEmpty()) {
+            itemVariantRepository.saveAll(variants);
+        }
     }
 
 }

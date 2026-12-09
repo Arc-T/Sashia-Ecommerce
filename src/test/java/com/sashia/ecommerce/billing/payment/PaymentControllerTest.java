@@ -1,5 +1,6 @@
 package com.sashia.ecommerce.billing.payment;
 
+import com.jayway.jsonpath.JsonPath;
 import com.sashia.ecommerce.billing.payment.dto.PaymentMethodDTO;
 import com.sashia.ecommerce.billing.payment.dto.PaymentStatus;
 import com.sashia.ecommerce.billing.payment.opg.PaymentGateway;
@@ -8,6 +9,8 @@ import com.sashia.ecommerce.billing.payment.opg.PaymentGatewayType;
 import com.sashia.ecommerce.billing.payment.opg.dto.*;
 import com.sashia.ecommerce.catalog.item.ItemVariantResponse;
 import com.sashia.ecommerce.catalog.item.dto.ItemSummaryResponse;
+import com.sashia.ecommerce.identity.authentication.dto.RegisterRequest;
+import com.sashia.ecommerce.identity.user.dto.GenderType;
 import com.sashia.ecommerce.ordering.order.OrderService;
 import com.sashia.ecommerce.ordering.order.dto.CheckoutRequest;
 import com.sashia.ecommerce.ordering.order.dto.ItemDeliveryDto;
@@ -130,6 +133,39 @@ class PaymentControllerTest extends BaseControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(body)))
                     .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @WithDefaultUser(authorities = {"CREATE_ORDER", "CREATE_PAYMENT"})
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @DisplayName("Should return 403 when initiating payment on another user's order")
+        void shouldForbidInitiatingPaymentForAnotherUser() throws Exception {
+            Long orderId = createPendingOrder();
+
+            var registerReq = new RegisterRequest(
+                    "Ali",
+                    "Rezaei",
+                    "09120001122",
+                    "ali.rezaei@example.com",
+                    "StrongPass123",
+                    GenderType.MALE,
+                    false
+            );
+            String regBody = mockMvc().perform(post("/authentication/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(registerReq)))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            String otherToken = JsonPath.read(regBody, "$.token");
+
+            InitiatePaymentApiRequest body = new InitiatePaymentApiRequest(
+                    PaymentGatewayType.ZARINPAL, orderId, AMOUNT, "Hijack attempt", null, null, null);
+
+            mockMvc().perform(post(BASE_URL + "/initiate")
+                            .header("Authorization", "Bearer " + otherToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(body)))
+                    .andExpect(status().isForbidden());
         }
     }
 

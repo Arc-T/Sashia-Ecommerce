@@ -107,7 +107,10 @@ Canonical example: `catalog/attribute/Attribute.java`.
   **Do not use `@SQLDelete` or `@SQLRestriction`** — remove/replace those with `@SoftDelete`.
 - `@Version` only on contended aggregates (`Reservation`, `Inventory`).
 - Money is `BigDecimal` in the domain, `Long` minor units in the payment gateway API layer.
-- `FetchType.LAZY` written explicitly; initialize `Set` relations inline with **`new LinkedHashSet<>()`**.
+- `FetchType.LAZY` written explicitly (except to-one associations targeting `@SoftDelete` entities,
+  which Hibernate 7 requires to use `FetchType.EAGER`; and join tables of `@ManyToMany` relations
+  connected to `@SoftDelete` entities must also carry a `deleted_at` column); initialize `Set`
+  relations inline with **`new LinkedHashSet<>()`**.
 - No `equals`/`hashCode`, no builders, no explicit constructors, no `final` fields.
   (Consequence: entities in `Set` fields use identity equality. Follow only knowingly.)
 - Group entity sections with these exact banner comments (matching `Attribute.java`), and **do not include** `/* **** GETTER & SETTERS **** */` banner comments:
@@ -292,7 +295,7 @@ in entity annotations.
   tables, `authority-prefix: ''`.
 - Cache: **the `CacheManager` bean in `shared/config/CacheConfiguration.java` is the source of
   truth** (2h `expireAfterWrite`, max 10 000, `recordStats`). The `spring.cache.caffeine.spec`
-  block in `application-dev.yaml` is dead config — don't tune it.
+  block in `application-dev.example.yaml` is dead config — don't tune it.
 - `spring.modulith` is configured only in `src/test/resources/application.yml`
   (`events.jdbc.schema: platform`). Main relies on the Liquibase-created
   `platform.event_publication` table.

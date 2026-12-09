@@ -1,15 +1,21 @@
 package com.sashia.ecommerce.identity.authentication.internal;
 
 import com.sashia.ecommerce.identity.authentication.AuthenticationService;
+import com.sashia.ecommerce.identity.authentication.UserGroup;
 import com.sashia.ecommerce.identity.authentication.dto.*;
+import com.sashia.ecommerce.identity.user.User;
+import com.sashia.ecommerce.identity.user.UserService;
 import com.sashia.shared.common.JwtProperties;
+import com.sashia.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -29,10 +35,15 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 class AuthenticationServiceImpl implements AuthenticationService {
 
+    private static final String CUSTOMER_GROUP_NAME = "Customer";
+
     private final OtpService otpService;
     private final JwtEncoder jwtEncoder;
+    private final UserService userService;
     private final UserAuthCache userAuthCache;
     private final JwtProperties jwtProperties;
+    private final PasswordEncoder passwordEncoder;
+    private final UserGroupRepository userGroupRepository;
     private final AuthenticationManager authenticationManager;
 
     @Override
@@ -48,6 +59,40 @@ class AuthenticationServiceImpl implements AuthenticationService {
             throw new BadCredentialsException("Invalid credentials");
         }
         return new AuthenticationResponse(issueToken(user, authentication.getAuthorities(), "pwd", request.rememberMe()));
+    }
+
+    @Override
+    @Transactional
+    public AuthenticationResponse register(RegisterRequest request) {
+        UserGroup customerGroup = userGroupRepository.findByName(CUSTOMER_GROUP_NAME)
+                .orElseThrow(() -> new ResourceNotFoundException("user.group.not.found"));
+
+        User registered = userService.registerCustomer(
+                request.firstName(),
+                request.lastName(),
+                request.phone(),
+                request.email(),
+                passwordEncoder.encode(request.password()),
+                request.gender(),
+                customerGroup
+        );
+
+        UserAuthCache.CachedAuthUser user = userAuthCache.loadByPhone(registered.getPhone());
+        if (user == null) {
+            throw new ResourceNotFoundException("user.not.found");
+        }
+        List<SimpleGrantedAuthority> authorities = user.grantedAuthorities();
+        return new AuthenticationResponse(issueToken(user, authorities, "pwd", request.rememberMe()));
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(PasswordResetRequest request) {
+        if (!otpService.verify(request.channel(), request.identifier(), request.code())) {
+            throw new BadCredentialsException("Invalid verification code");
+        }
+        String normalized = otpService.normalizeIdentifier(request.channel(), request.identifier());
+        userService.updatePasswordByIdentifier(normalized, passwordEncoder.encode(request.newPassword()));
     }
 
     @Override

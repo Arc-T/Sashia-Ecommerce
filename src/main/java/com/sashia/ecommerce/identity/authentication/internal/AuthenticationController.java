@@ -25,6 +25,17 @@ class AuthenticationController {
         return ResponseEntity.ok(authenticationService.authenticate(credentials));
     }
 
+    @PostMapping("/register")
+    ResponseEntity<AuthenticationResponse> register(@RequestBody @Valid RegisterRequest request) {
+        return ResponseEntity.ok(authenticationService.register(request));
+    }
+
+    @PostMapping("/password/reset")
+    ResponseEntity<Void> resetPassword(@RequestBody @Valid PasswordResetRequest request) {
+        authenticationService.resetPassword(request);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/otp")
     ResponseEntity<OtpSendResponse> sendOtp(@RequestBody @Valid OtpSendRequest request) {
         return ResponseEntity.ok(authenticationService.sendOtp(request));
@@ -36,7 +47,7 @@ class AuthenticationController {
     }
 
     @PostMapping("/logout")
-    @PreAuthorize("hasRole('SHOP_OWNER')")
+    @PreAuthorize("isAuthenticated()")
     ResponseEntity<Void> logout(HttpServletResponse response) {
         Cookie refreshCookie = new Cookie("token", null);
         refreshCookie.setHttpOnly(true);
@@ -50,7 +61,7 @@ class AuthenticationController {
     }
 
     @PostMapping("/validate")
-    @PreAuthorize("hasRole('SHOP_OWNER')")
+    @PreAuthorize("isAuthenticated()")
     ResponseEntity<Boolean> validate() {
         return ResponseEntity.ok(true);
     }

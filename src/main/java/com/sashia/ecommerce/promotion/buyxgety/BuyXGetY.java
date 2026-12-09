@@ -44,7 +44,7 @@ public class BuyXGetY {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.EAGER, optional = false)
     private Promotion promotion;
 
 }

@@ -4,8 +4,10 @@ import com.sashia.ecommerce.catalog.item.dto.ItemType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -25,6 +27,8 @@ public class InvoiceItem {
 
     private String itemName;
 
+    private String itemVariantName;
+
     private Integer quantity;
 
     private BigDecimal unitPrice;
@@ -40,6 +44,9 @@ public class InvoiceItem {
     private BigDecimal total;
 
     private String description;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 

@@ -108,7 +108,13 @@ sashia:
     email:
       default-provider: ${EMAIL_PROVIDER:MOCK}
       from: ${EMAIL_FROM:noreply@atrastones.com}
+      resend:
+        api-key: ${RESEND_API_KEY:}
+        url: ${RESEND_API_URL:https://api.resend.com/emails}
+
   security:
+    cors:
+      allowed-origins: http://localhost:5173,https://atrastones.com
     otp:
       code-length: 6
       ttl-seconds: 120
@@ -116,7 +122,7 @@ sashia:
       max-attempts: 5
       pepper: ${OTP_PEPPER:dev-otp-pepper}
     jwt:
-      secret: ${JWT_SECRET:ZjJlOGM0ZDliN2E1ZjNlNmMyZDhiNGE5ZjdlNWMzZDZiOGEyZjllN2M0ZDFiNmE4ZjNlNWM5ZDdiMmE0ZjhlNmMzZDliNWE3ZjJlNGM4ZDZiM2E5ZjVlN2MyZDRiOGE2ZjNlOWM1ZDdiMWE0ZjhlNmMyZDliN2E1ZjNlOGM0ZDZiMmE5ZjdlNWMzZDhiNmE0ZjJlOWM3ZDViM2E4ZjZlNGMyZDliN2E1ZjNlOGM2ZDQ=}
+      secret: ${JWT_SECRET:}
       issuer: ${JWT_ISSUER:https://sashia.dev}
       audience: ${JWT_AUDIENCE:sashia-ecommerce}
       access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:3600}

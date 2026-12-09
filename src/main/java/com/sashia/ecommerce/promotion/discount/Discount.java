@@ -34,7 +34,7 @@ public class Discount {
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     private DiscountType type;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.EAGER, optional = false)
     private Promotion promotion;
 
 }

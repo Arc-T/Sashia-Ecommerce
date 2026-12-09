@@ -23,6 +23,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/identity/vip/membership/001-create-table.yaml
   - include:
+      file: db/changelog/changes/identity/vip/membership/002-add-deleted-at.yaml
+  - include:
       file: db/changelog/changes/identity/province/001-create-table.yaml
   - include:
       file: db/changelog/changes/identity/address/001-create-table.yaml
@@ -54,6 +56,8 @@ databaseChangeLog:
       file: db/changelog/changes/catalog/item/variant/001-create-table.yaml
   - include:
       file: db/changelog/changes/catalog/item/tag/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/catalog/item/tag/002-add-deleted-at.yaml
   - include:
       file: db/changelog/changes/catalog/item/variant/attribute-value/001-create-table.yaml
   - include:
@@ -95,9 +99,13 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/ordering/order/details/001-create-table.yaml
   - include:
+      file: db/changelog/changes/ordering/order/details/002-add-deleted-at.yaml
+  - include:
       file: db/changelog/changes/ordering/order/transaction/001-create-table.yaml
   - include:
       file: db/changelog/changes/ordering/order/promotion/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/ordering/order/promotion/002-add-deleted-at.yaml
   - include:
       file: db/changelog/changes/ordering/wishlist/001-create-table.yaml
   - include:
@@ -130,6 +138,12 @@ databaseChangeLog:
       file: db/changelog/changes/notification/sms/001-create-table.yaml
   - include:
       file: db/changelog/changes/notification/sms/002-add-provider.yaml
+  - include:
+      file: db/changelog/changes/notification/email/template/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/notification/email/status/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/notification/email/001-create-table.yaml
   - include:
       file: db/changelog/changes/platform/event-publication/001-create-table.yaml
   ######################################## DATA ##########################################
@@ -169,3 +183,7 @@ databaseChangeLog:
       file: db/changelog/changes/notification/sms/template/001-insert-data.yaml
   - include:
       file: db/changelog/changes/notification/sms/status/001-insert-data.yaml
+  - include:
+      file: db/changelog/changes/notification/email/template/001-insert-data.yaml
+  - include:
+      file: db/changelog/changes/notification/email/status/001-insert-data.yaml

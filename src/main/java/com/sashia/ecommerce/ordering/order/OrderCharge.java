@@ -24,7 +24,7 @@ public class OrderCharge {
     @Enumerated(EnumType.STRING)
     private OrderChargeType type;
 
-    private BigDecimal cost;
+    private BigDecimal amount;
 
     private String description;
 
@@ -38,15 +38,5 @@ public class OrderCharge {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Order order;
-
-    /* ********************************** HELPERS ************************************* */
-
-    public BigDecimal getAmount() {
-        return cost;
-    }
-
-    public void setAmount(BigDecimal cost) {
-        this.cost = cost;
-    }
 
 }

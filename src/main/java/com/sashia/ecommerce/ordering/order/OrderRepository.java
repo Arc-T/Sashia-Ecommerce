@@ -5,7 +5,19 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
+
+    @Query("""
+            SELECT DISTINCT o FROM Order o
+                   JOIN FETCH o.user
+                   LEFT JOIN FETCH o.orderDetails od
+                   LEFT JOIN FETCH od.itemVariant iv
+                   LEFT JOIN FETCH iv.item
+            WHERE o.id = :id
+            """)
+    Optional<Order> findByIdWithDetails(@Param("id") Long id);
 
     long countByUserId(Long userId);
 

@@ -1,0 +1,132 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785176300005-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: notification
+            tableName: emails
+            remarks: Stores sent email notifications
+            columns:
+              - column:
+                  name: id
+                  type: ${id.type}
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: recipient
+                  type: ${short_text.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: provider
+                  type: ${name.type}
+                  remarks: Email provider used for sending (RESEND, SMTP, MOCK)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: template_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: subject
+                  type: ${medium_text.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: body
+                  type: ${long_text.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: html
+                  type: ${long_text.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: response
+                  type: ${medium_text.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: description
+                  type: ${medium_text.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: created_at
+                  type: ${timestamp_value.type}
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: ${timestamp_value.type}
+                  constraints:
+                    nullable: true
+
+        - addPrimaryKey:
+            schemaName: notification
+            tableName: emails
+            columnNames: id
+            constraintName: pk_emails
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: notification
+            baseTableName: emails
+            baseColumnNames: status_id
+            referencedTableSchemaName: notification
+            referencedTableName: email_statuses
+            referencedColumnNames: id
+            constraintName: fk_emails_status
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: notification
+            baseTableName: emails
+            baseColumnNames: template_id
+            referencedTableSchemaName: notification
+            referencedTableName: email_templates
+            referencedColumnNames: id
+            constraintName: fk_emails_template
+
+        - createIndex:
+            schemaName: notification
+            tableName: emails
+            indexName: idx_emails_recipient
+            columns:
+              - column:
+                  name: recipient
+
+        - createIndex:
+            schemaName: notification
+            tableName: emails
+            indexName: idx_emails_status
+            columns:
+              - column:
+                  name: status_id
+
+        - createIndex:
+            schemaName: notification
+            tableName: emails
+            indexName: idx_emails_template
+            columns:
+              - column:
+                  name: template_id

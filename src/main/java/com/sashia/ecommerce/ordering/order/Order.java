@@ -55,7 +55,7 @@ public class Order {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

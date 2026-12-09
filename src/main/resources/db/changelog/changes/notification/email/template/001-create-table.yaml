@@ -1,0 +1,67 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1785176300001-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: notification
+            tableName: email_templates
+            remarks: Stores email templates
+            columns:
+              - column:
+                  name: id
+                  type: ${id.type}
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: name
+                  type: ${short_text.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: subject
+                  type: ${medium_text.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: body
+                  type: ${long_text.type}
+                  remarks: Plain-text email body template
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: html
+                  type: ${long_text.type}
+                  remarks: Optional HTML email body template
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: created_at
+                  type: ${timestamp_value.type}
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: ${timestamp_value.type}
+                  constraints:
+                    nullable: true
+
+        - addPrimaryKey:
+            schemaName: notification
+            tableName: email_templates
+            columnNames: id
+            constraintName: pk_email_templates
+
+        - addUniqueConstraint:
+            schemaName: notification
+            tableName: email_templates
+            columnNames: name
+            constraintName: uk_email_templates_name

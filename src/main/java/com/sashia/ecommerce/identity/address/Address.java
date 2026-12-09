@@ -23,11 +23,15 @@ public class Address {
     @Enumerated(EnumType.STRING)
     private AddressType addressType;
 
+    private String addressLine;
+
     private String postalCode;
 
     private String latitude;
 
     private String longitude;
+
+    private String description;
 
     @CreationTimestamp
     private LocalDateTime createdAt;
@@ -43,7 +47,7 @@ public class Address {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Province province;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     private User user;
 
     public Long id() {
@@ -60,6 +64,14 @@ public class Address {
 
     public void setAddressType(AddressType addressType) {
         this.addressType = addressType;
+    }
+
+    public String addressLine() {
+        return addressLine;
+    }
+
+    public void setAddressLine(String addressLine) {
+        this.addressLine = addressLine;
     }
 
     public String postalCode() {
@@ -84,6 +96,14 @@ public class Address {
 
     public void setLongitude(String longitude) {
         this.longitude = longitude;
+    }
+
+    public String description() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public LocalDateTime createdAt() {
