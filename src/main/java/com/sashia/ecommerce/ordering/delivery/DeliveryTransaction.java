@@ -1,11 +1,14 @@
 package com.sashia.ecommerce.ordering.delivery;
 
-import com.sashia.ecommerce.ordering.delivery.option.DeliveryOption;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "delivery_transactions", schema = "ordering")
 public class DeliveryTransaction {
@@ -22,12 +25,9 @@ public class DeliveryTransaction {
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    private DeliveryOption DeliveryOption;
+    private Delivery delivery;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private DeliveryStatus deliveryStatus;
-
-    /* ****************************** GETTER & SETTERS ******************************** */
-
 
 }

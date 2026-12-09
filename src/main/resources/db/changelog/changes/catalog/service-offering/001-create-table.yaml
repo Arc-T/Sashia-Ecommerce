@@ -11,7 +11,6 @@ databaseChangeLog:
               - column:
                   name: id
                   type: ${id.type}
-                  autoIncrement: true
                   constraints:
                     nullable: false
 
@@ -33,6 +32,15 @@ databaseChangeLog:
             tableName: service_offerings
             columnNames: id
             constraintName: pk_service_offerings
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: catalog
+            baseTableName: service_offerings
+            baseColumnNames: id
+            referencedTableSchemaName: catalog
+            referencedTableName: items
+            referencedColumnNames: id
+            constraintName: fk_service_offerings_item
 
         - addUniqueConstraint:
             schemaName: catalog

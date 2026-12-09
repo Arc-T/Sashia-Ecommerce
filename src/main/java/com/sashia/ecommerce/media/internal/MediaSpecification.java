@@ -13,8 +13,13 @@ final class MediaSpecification {
 
     static Specification<Media> bySearch(MediaSearchRequest search) {
         return hasResource(search.resourceType(), search.resourceId())
+                .and(hasOwner(search.ownerId()))
                 .and(mimeTypeStartsWith(search.mimeType()))
                 .and(nameContains(search.name()));
+    }
+
+    static Specification<Media> hasOwner(Long ownerId) {
+        return (root, _, cb) -> ownerId == null ? null : cb.equal(root.get("ownerId"), ownerId);
     }
 
     static Specification<Media> hasResource(MediaResourceType type, Long id) {

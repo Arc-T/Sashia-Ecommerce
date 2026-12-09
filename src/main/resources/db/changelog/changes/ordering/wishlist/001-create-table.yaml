@@ -17,13 +17,13 @@ databaseChangeLog:
 
               - column:
                   name: user_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: product_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 

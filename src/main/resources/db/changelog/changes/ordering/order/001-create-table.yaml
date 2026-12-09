@@ -117,7 +117,7 @@ databaseChangeLog:
 
               - column:
                   name: receiver_email
-                  type: ${name.type}
+                  type: ${string.type}
                   constraints:
                     nullable: true
 

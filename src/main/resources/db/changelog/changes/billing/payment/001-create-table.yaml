@@ -17,13 +17,13 @@ databaseChangeLog:
 
               - column:
                   name: user_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: order_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
@@ -36,7 +36,7 @@ databaseChangeLog:
 
               - column:
                   name: amount
-                  type: ${int.type}
+                  type: ${id.type}
                   remarks: Amount in Toman
                   constraints:
                     nullable: false
@@ -71,9 +71,10 @@ databaseChangeLog:
               - column:
                   name: fee
                   type: ${int.type}
+                  defaultValueNumeric: '0'
                   remarks: Fee in Toman
                   constraints:
-                    nullable: true
+                    nullable: false
 
               - column:
                   name: description

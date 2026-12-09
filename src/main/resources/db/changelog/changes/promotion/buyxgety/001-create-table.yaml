@@ -23,13 +23,13 @@ databaseChangeLog:
 
               - column:
                   name: buy_quantity
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: reward_quantity
-                  type: ${integer_value.type}
+                  type: ${int.type}
                   constraints:
                     nullable: false
 
@@ -42,14 +42,14 @@ databaseChangeLog:
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 

@@ -1,6 +1,5 @@
 package com.sashia.ecommerce.ordering.delivery;
 
-import com.sashia.ecommerce.ordering.delivery.option.DeliveryOption;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -33,10 +32,5 @@ public class DeliveryStatus {
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
-
-    /* **************************** FOREIGN-KEY RELATIONS ***************************** */
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    private DeliveryOption deliveryOption;
 
 }

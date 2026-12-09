@@ -48,13 +48,13 @@ databaseChangeLog:
 
               - column:
                   name: user_group_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: vip_group_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
@@ -95,18 +95,6 @@ databaseChangeLog:
             tableName: users
             columnNames: id
             constraintName: pk_users
-
-        - addUniqueConstraint:
-            schemaName: identity
-            tableName: users
-            columnNames: email
-            constraintName: uk_users_email
-
-        - addUniqueConstraint:
-            schemaName: identity
-            tableName: users
-            columnNames: phone
-            constraintName: uk_users_phone
 
         - addForeignKeyConstraint:
             baseTableSchemaName: identity
@@ -165,3 +153,14 @@ databaseChangeLog:
             columns:
               - column:
                   name: deleted_at
+
+  - changeSet:
+      id: 1767965051458-2
+      author: Mr.Arc-T
+      dbms: postgresql
+      comment: Enforce email and phone uniqueness only for active (non-soft-deleted) users.
+      changes:
+        - sql:
+            sql: CREATE UNIQUE INDEX uk_users_email ON identity.users (email) WHERE deleted_at IS NULL;
+        - sql:
+            sql: CREATE UNIQUE INDEX uk_users_phone ON identity.users (phone) WHERE deleted_at IS NULL;

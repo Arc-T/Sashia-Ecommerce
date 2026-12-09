@@ -1,5 +1,6 @@
 package com.sashia.ecommerce.identity.user.internal;
 
+import com.sashia.ecommerce.identity.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -29,5 +30,10 @@ public class UserLog {
 
     @CreationTimestamp
     private LocalDateTime createdAt;
+
+    /* **************************** FOREIGN-KEY RELATIONS ***************************** */
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    private User user;
 
 }

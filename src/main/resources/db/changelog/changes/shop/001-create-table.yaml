@@ -30,7 +30,7 @@ databaseChangeLog:
 
               - column:
                   name: address_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 

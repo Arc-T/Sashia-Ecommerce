@@ -47,7 +47,7 @@ databaseChangeLog:
 
               - column:
                   name: display_order
-                  type: ${small_int.type}
+                  type: ${int.type}
                   defaultValueNumeric: '0'
                   constraints:
                     nullable: false

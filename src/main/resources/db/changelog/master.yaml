@@ -19,11 +19,9 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/identity/user/001-create-table.yaml
   - include:
+      file: db/changelog/changes/identity/user/log/001-create-table.yaml
+  - include:
       file: db/changelog/changes/identity/user/group/role/001-create-table.yaml
-  - include:
-      file: db/changelog/changes/identity/vip/membership/001-create-table.yaml
-  - include:
-      file: db/changelog/changes/identity/vip/membership/002-add-deleted-at.yaml
   - include:
       file: db/changelog/changes/identity/province/001-create-table.yaml
   - include:
@@ -51,8 +49,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/catalog/product/001-create-table.yaml
   - include:
-      file: db/changelog/changes/catalog/item/variant/price/001-create-table.yaml
-  - include:
       file: db/changelog/changes/catalog/item/variant/001-create-table.yaml
   - include:
       file: db/changelog/changes/catalog/item/tag/001-create-table.yaml
@@ -72,6 +68,8 @@ databaseChangeLog:
       file: db/changelog/changes/promotion/target/001-create-table.yaml
   - include:
       file: db/changelog/changes/promotion/condition/type/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/promotion/scope/condition-type/001-create-table.yaml
   - include:
       file: db/changelog/changes/promotion/condition/operator/001-create-table.yaml
   - include:
@@ -95,8 +93,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/ordering/order/charge/001-create-table.yaml
   - include:
-      file: db/changelog/changes/ordering/order/item/001-create-table.yaml
-  - include:
       file: db/changelog/changes/ordering/order/details/001-create-table.yaml
   - include:
       file: db/changelog/changes/ordering/order/details/002-add-deleted-at.yaml
@@ -118,6 +114,10 @@ databaseChangeLog:
       file: db/changelog/changes/ordering/cart/001-create-table.yaml
   - include:
       file: db/changelog/changes/ordering/cart/item/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/ordering/inventory/001-create-table.yaml
+  - include:
+      file: db/changelog/changes/ordering/reservation/001-create-table.yaml
   - include:
       file: db/changelog/changes/media/001-create-table.yaml
   - include:
@@ -164,7 +164,7 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/identity/province/001-insert-data.yaml
   - include:
-      file: /db/changelog/changes/identity/address/001-insert-data.yaml
+      file: db/changelog/changes/identity/address/001-insert-data.yaml
   - include:
       file: db/changelog/changes/shop/001-insert-data.yaml
   - include:

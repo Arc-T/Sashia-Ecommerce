@@ -17,7 +17,7 @@ databaseChangeLog:
 
               - column:
                   name: user_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
@@ -39,6 +39,12 @@ databaseChangeLog:
             tableName: carts
             columnNames: id
             constraintName: pk_carts
+
+        - addUniqueConstraint:
+            schemaName: ordering
+            tableName: carts
+            columnNames: user_id
+            constraintName: uk_carts_user
 
         - addForeignKeyConstraint:
             baseTableSchemaName: ordering

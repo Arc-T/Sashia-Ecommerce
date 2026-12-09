@@ -37,6 +37,8 @@ public class Media {
 
     private Long resourceId;
 
+    private Long ownerId;
+
     private String mimeType;
 
     private String extension;

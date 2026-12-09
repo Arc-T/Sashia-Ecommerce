@@ -2,12 +2,16 @@ package com.sashia.ecommerce.ordering.inventory;
 
 import com.sashia.ecommerce.catalog.item.variant.ItemVariant;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
 @Entity
-@Table(name = "inventory", schema = "ordering")
+@Table(name = "inventories", schema = "ordering")
 public class Inventory {
 
     @Id

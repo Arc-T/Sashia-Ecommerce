@@ -1,13 +1,17 @@
 package com.sashia.ecommerce.ordering.reservation;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
 @Entity
-@Table(name = "reservation", schema = "ordering")
+@Table(name = "reservations", schema = "ordering")
 public class Reservation {
 
     @Id

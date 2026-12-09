@@ -7,6 +7,7 @@ import com.sashia.ecommerce.identity.address.dto.AddressUpdateRequest;
 import com.sashia.ecommerce.identity.user.User;
 import com.sashia.shared.exception.InvalidResourceException;
 
+import java.math.BigDecimal;
 import java.util.Locale;
 
 final class AddressMapper {
@@ -21,8 +22,8 @@ final class AddressMapper {
         address.setAddressType(parseAddressType(request.addressType()));
         address.setAddressLine(request.addressLine().trim());
         address.setPostalCode(request.postalCode());
-        address.setLatitude(request.latitude());
-        address.setLongitude(request.longitude());
+        address.setLatitude(parseCoordinate(request.latitude()));
+        address.setLongitude(parseCoordinate(request.longitude()));
         address.setDescription(request.description());
         return address;
     }
@@ -32,8 +33,8 @@ final class AddressMapper {
         address.setAddressType(parseAddressType(request.addressType()));
         address.setAddressLine(request.addressLine().trim());
         address.setPostalCode(request.postalCode());
-        address.setLatitude(request.latitude());
-        address.setLongitude(request.longitude());
+        address.setLatitude(parseCoordinate(request.latitude()));
+        address.setLongitude(parseCoordinate(request.longitude()));
         address.setDescription(request.description());
     }
 
@@ -45,12 +46,23 @@ final class AddressMapper {
                 address.province() != null ? address.province().getName() : null,
                 address.addressLine(),
                 address.postalCode(),
-                address.latitude(),
-                address.longitude(),
+                address.latitude() != null ? address.latitude().toPlainString() : null,
+                address.longitude() != null ? address.longitude().toPlainString() : null,
                 address.description(),
                 address.createdAt(),
                 address.updatedAt()
         );
+    }
+
+    private static BigDecimal parseCoordinate(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new InvalidResourceException("address.coordinate.invalid");
+        }
     }
 
     private static AddressType parseAddressType(String raw) {

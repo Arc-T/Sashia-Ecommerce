@@ -99,12 +99,6 @@ databaseChangeLog:
             referencedColumnNames: id
             constraintName: fk_coupons_promotion
 
-        - addUniqueConstraint:
-            schemaName: promotion
-            tableName: coupons
-            columnNames: code
-            constraintName: uk_coupons_code
-
         - createIndex:
             schemaName: promotion
             tableName: coupons
@@ -146,3 +140,12 @@ databaseChangeLog:
                   name: code
               - column:
                   name: is_active
+
+  - changeSet:
+      id: 1785136548349-2
+      author: Mr.Arc-T
+      dbms: postgresql
+      comment: Enforce coupon code uniqueness only for active (non-soft-deleted) coupons.
+      changes:
+        - sql:
+            sql: CREATE UNIQUE INDEX uk_coupons_code ON promotion.coupons (code) WHERE deleted_at IS NULL;

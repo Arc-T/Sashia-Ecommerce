@@ -1,0 +1,55 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1796850000004-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: promotion
+            tableName: scope_condition_types
+            remarks: Maps promotion scopes to their allowed condition types
+            columns:
+              - column:
+                  name: scope_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: condition_type_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            schemaName: promotion
+            tableName: scope_condition_types
+            columnNames: scope_id, condition_type_id
+            constraintName: pk_scope_condition_types
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: promotion
+            baseTableName: scope_condition_types
+            baseColumnNames: scope_id
+            referencedTableSchemaName: promotion
+            referencedTableName: scopes
+            referencedColumnNames: id
+            constraintName: fk_scope_condition_types_scope
+            onDelete: CASCADE
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: promotion
+            baseTableName: scope_condition_types
+            baseColumnNames: condition_type_id
+            referencedTableSchemaName: promotion
+            referencedTableName: condition_types
+            referencedColumnNames: id
+            constraintName: fk_scope_condition_types_condition_type
+            onDelete: CASCADE
+
+        - createIndex:
+            schemaName: promotion
+            tableName: scope_condition_types
+            indexName: idx_scope_condition_types_condition_type
+            columns:
+              - column:
+                  name: condition_type_id

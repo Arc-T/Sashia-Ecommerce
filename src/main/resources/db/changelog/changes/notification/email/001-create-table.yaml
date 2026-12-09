@@ -17,7 +17,7 @@ databaseChangeLog:
 
               - column:
                   name: recipient
-                  type: ${short_text.type}
+                  type: ${string.type}
                   constraints:
                     nullable: false
 
@@ -48,13 +48,13 @@ databaseChangeLog:
 
               - column:
                   name: body
-                  type: ${long_text.type}
+                  type: ${text.type}
                   constraints:
                     nullable: true
 
               - column:
                   name: html
-                  type: ${long_text.type}
+                  type: ${text.type}
                   constraints:
                     nullable: true
 
@@ -72,14 +72,14 @@ databaseChangeLog:
 
               - column:
                   name: created_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   defaultValueComputed: CURRENT_TIMESTAMP
                   constraints:
                     nullable: false
 
               - column:
                   name: updated_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
 

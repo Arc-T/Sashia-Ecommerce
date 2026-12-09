@@ -1,7 +1,6 @@
 package com.sashia.ecommerce.ordering.delivery.option;
 
 import com.sashia.ecommerce.catalog.item.dto.ItemType;
-import com.sashia.ecommerce.ordering.delivery.DeliveryStatus;
 import com.sashia.ecommerce.ordering.order.Order;
 import com.sashia.ecommerce.pricing.CurrencyCode;
 import com.sashia.ecommerce.promotion.Promotable;
@@ -54,9 +53,6 @@ public class DeliveryOption implements Promotable {
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "deliveryOption")
     private Set<Order> orders = new LinkedHashSet<>();
-
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "deliveryOption")
-    private Set<DeliveryStatus> deliveryStatuses = new LinkedHashSet<>();
 
     /* ********************************** TRANSIENT *********************************** */
 

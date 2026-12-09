@@ -31,7 +31,7 @@ public class Discount {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private DiscountType type;
 
     @OneToOne(fetch = FetchType.EAGER, optional = false)

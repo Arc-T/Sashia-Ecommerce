@@ -20,13 +20,13 @@ databaseChangeLog:
 
               - column:
                   name: event_type
-                  type: ${string.type}
+                  type: ${medium_text.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: listener_id
-                  type: ${string.type}
+                  type: ${medium_text.type}
                   constraints:
                     nullable: false
 
@@ -38,7 +38,7 @@ databaseChangeLog:
 
               - column:
                   name: serialized_event
-                  type: ${description.type}
+                  type: ${text.type}
                   constraints:
                     nullable: false
 
@@ -63,12 +63,10 @@ databaseChangeLog:
         - createIndex:
             schemaName: platform
             tableName: event_publication
-            indexName: idx_event_publication_listener_serialized
+            indexName: idx_event_publication_listener
             columns:
               - column:
                   name: listener_id
-              - column:
-                  name: serialized_event
 
         - createIndex:
             schemaName: platform

@@ -9,6 +9,15 @@ databaseChangeLog:
             columns:
               - column:
                   name: deleted_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true
+
+  - changeSet:
+      id: 1785176400001-2
+      author: Mr.Arc-T
+      dbms: postgresql
+      comment: Enforce item-tag uniqueness only for active (non-soft-deleted) rows.
+      changes:
+        - sql:
+            sql: CREATE UNIQUE INDEX uk_item_tags_item_id_tag_id ON catalog.item_tags (item_id, tag_id) WHERE deleted_at IS NULL;

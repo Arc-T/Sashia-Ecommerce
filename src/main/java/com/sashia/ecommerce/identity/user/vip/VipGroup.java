@@ -19,6 +19,8 @@ public class VipGroup {
 
     private String name;
 
+    private String description;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 
@@ -27,13 +29,7 @@ public class VipGroup {
 
     /* ******************************* TABLE RELATIONS ******************************** */
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "vip_memberships",
-            schema = "identity",
-            joinColumns = @JoinColumn(name = "vip_group_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "vipGroup")
     private Set<User> users = new LinkedHashSet<>();
 
     public Long id() {
@@ -50,6 +46,14 @@ public class VipGroup {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String description() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public LocalDateTime createdAt() {

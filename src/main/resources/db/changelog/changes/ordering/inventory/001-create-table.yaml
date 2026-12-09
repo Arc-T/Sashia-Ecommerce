@@ -1,0 +1,86 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1796850000002-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: ordering
+            tableName: inventories
+            remarks: Stores inventory stock counts per catalog item variant
+            columns:
+              - column:
+                  name: id
+                  type: ${id.type}
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: ${id.type}
+                  defaultValueNumeric: '0'
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: item_variant_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: sku
+                  type: ${name.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: available_quantity
+                  type: ${int.type}
+                  defaultValueNumeric: '0'
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: reserved_quantity
+                  type: ${int.type}
+                  defaultValueNumeric: '0'
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: sold_quantity
+                  type: ${int.type}
+                  defaultValueNumeric: '0'
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: ${timestamp.type}
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            schemaName: ordering
+            tableName: inventories
+            columnNames: id
+            constraintName: pk_inventories
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: ordering
+            baseTableName: inventories
+            baseColumnNames: item_variant_id
+            referencedTableSchemaName: catalog
+            referencedTableName: item_variants
+            referencedColumnNames: id
+            constraintName: fk_inventories_item_variant
+
+        - createIndex:
+            schemaName: ordering
+            tableName: inventories
+            indexName: idx_inventories_item_variant
+            columns:
+              - column:
+                  name: item_variant_id

@@ -83,13 +83,13 @@ databaseChangeLog:
 
               - column:
                   name: customer_name
-                  type: ${name.type}
+                  type: ${string.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: customer_email
-                  type: ${name.type}
+                  type: ${string.type}
                   constraints:
                     nullable: false
 

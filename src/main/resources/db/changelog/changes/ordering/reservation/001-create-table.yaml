@@ -1,0 +1,114 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1796850000003-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: ordering
+            tableName: reservations
+            remarks: Stores temporary inventory reservations during checkout
+            columns:
+              - column:
+                  name: id
+                  type: ${id.type}
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: ${id.type}
+                  defaultValueNumeric: '0'
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: user_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: quantity
+                  type: ${int.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status
+                  type: ${name.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: product_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: ${timestamp.type}
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: ${timestamp.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: expires_at
+                  type: ${timestamp.type}
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            schemaName: ordering
+            tableName: reservations
+            columnNames: id
+            constraintName: pk_reservations
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: ordering
+            baseTableName: reservations
+            baseColumnNames: user_id
+            referencedTableSchemaName: identity
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_reservations_user
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: ordering
+            baseTableName: reservations
+            baseColumnNames: product_id
+            referencedTableSchemaName: catalog
+            referencedTableName: products
+            referencedColumnNames: id
+            constraintName: fk_reservations_product
+
+        - createIndex:
+            schemaName: ordering
+            tableName: reservations
+            indexName: idx_reservations_user
+            columns:
+              - column:
+                  name: user_id
+
+        - createIndex:
+            schemaName: ordering
+            tableName: reservations
+            indexName: idx_reservations_product
+            columns:
+              - column:
+                  name: product_id
+
+        - createIndex:
+            schemaName: ordering
+            tableName: reservations
+            indexName: idx_reservations_status
+            columns:
+              - column:
+                  name: status

@@ -35,10 +35,10 @@ public class Scope {
 
     @ManyToMany
     @JoinTable(
-            name = "promotion_level_condition_types",
+            name = "scope_condition_types",
             schema = "promotion",
-            joinColumns = @JoinColumn(name = "promotion_level_id"),
-            inverseJoinColumns = @JoinColumn(name = "promotion_condition_type_id")
+            joinColumns = @JoinColumn(name = "scope_id"),
+            inverseJoinColumns = @JoinColumn(name = "condition_type_id")
     )
     private Set<ConditionType> conditionTypes = new LinkedHashSet<>();
 

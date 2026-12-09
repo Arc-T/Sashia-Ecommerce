@@ -1,0 +1,82 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1796850000001-1
+      author: Mr.Arc-T
+      changes:
+        - createTable:
+            schemaName: identity
+            tableName: user_logs
+            remarks: Stores user activity audit logs
+            columns:
+              - column:
+                  name: id
+                  type: ${id.type}
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: user_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: action
+                  type: ${name.type}
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: action_id
+                  type: ${id.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: ip_address
+                  type: ${name.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: user_agent
+                  type: ${string.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: description
+                  type: ${description.type}
+                  constraints:
+                    nullable: true
+
+              - column:
+                  name: created_at
+                  type: ${timestamp.type}
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            schemaName: identity
+            tableName: user_logs
+            columnNames: id
+            constraintName: pk_user_logs
+
+        - addForeignKeyConstraint:
+            baseTableSchemaName: identity
+            baseTableName: user_logs
+            baseColumnNames: user_id
+            referencedTableSchemaName: identity
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_user_logs_user
+
+        - createIndex:
+            schemaName: identity
+            tableName: user_logs
+            indexName: idx_user_logs_user
+            columns:
+              - column:
+                  name: user_id

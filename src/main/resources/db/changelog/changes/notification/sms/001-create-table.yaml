@@ -24,13 +24,13 @@ databaseChangeLog:
 
               - column:
                   name: status_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: template_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: true
 

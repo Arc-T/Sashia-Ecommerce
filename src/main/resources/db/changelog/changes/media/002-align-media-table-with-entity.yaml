@@ -12,23 +12,33 @@ databaseChangeLog:
                   name: storage_key
                   type: ${string.type}
                   remarks: Relative key used to load and delete the stored file.
+                  constraints:
+                    nullable: true
               - column:
                   name: original_name
                   type: ${string.type}
                   remarks: Sanitized client-provided display name.
+                  constraints:
+                    nullable: true
               - column:
                   name: owner_id
                   type: ${id.type}
                   remarks: User who uploaded the media.
+                  constraints:
+                    nullable: true
               - column:
                   name: display_order
                   type: ${int.type}
                   defaultValueNumeric: 0
                   remarks: Position of the media within its resource.
+                  constraints:
+                    nullable: true
               - column:
                   name: updated_at
                   type: ${timestamp.type}
                   remarks: Last update timestamp.
+                  constraints:
+                    nullable: true
 
         - dropNotNullConstraint:
             schemaName: media
@@ -47,25 +57,3 @@ databaseChangeLog:
             tableName: media
             columnNames: slug
             constraintName: uk_media_slug
-
-  - changeSet:
-      id: 1794849084621-2
-      author: Mr.Arc-T
-      dbms: h2
-      comment: Allow multiple uploads of identical file content in H2.
-      changes:
-        - dropUniqueConstraint:
-            schemaName: media
-            tableName: media
-            constraintName: CONSTRAINT_4
-
-  - changeSet:
-      id: 1794849084621-3
-      author: Mr.Arc-T
-      dbms: postgresql
-      comment: Allow multiple uploads of identical file content in PostgreSQL.
-      changes:
-        - dropUniqueConstraint:
-            schemaName: media
-            tableName: media
-            constraintName: media_checksum_key

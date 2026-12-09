@@ -9,6 +9,6 @@ databaseChangeLog:
             columns:
               - column:
                   name: deleted_at
-                  type: ${timestamp_value.type}
+                  type: ${timestamp.type}
                   constraints:
                     nullable: true

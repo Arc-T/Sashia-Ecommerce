@@ -17,13 +17,13 @@ databaseChangeLog:
 
               - column:
                   name: permission_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 
               - column:
                   name: role_id
-                  type: ${int.type}
+                  type: ${id.type}
                   constraints:
                     nullable: false
 

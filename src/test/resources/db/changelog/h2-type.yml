@@ -28,7 +28,7 @@ databaseChangeLog:
       dbms: h2
   - property:
       name: text.type
-      value: CLOB
+      value: VARCHAR(4000)
       dbms: h2
 
   # Numbers
@@ -77,4 +77,8 @@ databaseChangeLog:
   - property:
       name: json.type
       value: JSON
+      dbms: h2
+  - property:
+      name: medium_text.type
+      value: VARCHAR(500)
       dbms: h2

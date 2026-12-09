@@ -61,7 +61,7 @@ public class User {
 
     /* ******************************* TABLE RELATIONS ******************************** */
 
-    @OneToMany(fetch = FetchType.LAZY)
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "user")
     private Set<UserLog> userLogs = new LinkedHashSet<>();
 
 }

@@ -46,7 +46,7 @@ public class Shop {
 
     /* **************************** FOREIGN-KEY RELATIONS ***************************** */
 
-    @OneToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     private Address address;
 
     /* ******************************* TABLE RELATIONS ******************************** */

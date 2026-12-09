@@ -9,6 +9,7 @@ import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -27,9 +28,11 @@ public class Address {
 
     private String postalCode;
 
-    private String latitude;
+    @Column(precision = 9, scale = 6)
+    private BigDecimal latitude;
 
-    private String longitude;
+    @Column(precision = 9, scale = 6)
+    private BigDecimal longitude;
 
     private String description;
 
@@ -82,19 +85,19 @@ public class Address {
         this.postalCode = postalCode;
     }
 
-    public String latitude() {
+    public BigDecimal latitude() {
         return latitude;
     }
 
-    public void setLatitude(String latitude) {
+    public void setLatitude(BigDecimal latitude) {
         this.latitude = latitude;
     }
 
-    public String longitude() {
+    public BigDecimal longitude() {
         return longitude;
     }
 
-    public void setLongitude(String longitude) {
+    public void setLongitude(BigDecimal longitude) {
         this.longitude = longitude;
     }
 

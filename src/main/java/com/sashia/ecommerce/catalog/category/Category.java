@@ -52,7 +52,7 @@ public class Category {
 
     /* ******************************* TABLE RELATIONS ******************************** */
 
-    @OneToMany(fetch = FetchType.LAZY)
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "parent")
     private Set<Category> subCategories = new LinkedHashSet<>();
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "category")

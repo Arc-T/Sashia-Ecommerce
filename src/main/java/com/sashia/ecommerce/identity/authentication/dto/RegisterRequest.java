@@ -10,11 +10,11 @@ import org.jspecify.annotations.Nullable;
 
 public record RegisterRequest(
         @NotBlank(message = "{user.firstName.required}")
-        @Size(max = 100, message = "{user.firstName.size}")
+        @Size(max = 50, message = "{user.firstName.size}")
         String firstName,
 
         @NotBlank(message = "{user.lastName.required}")
-        @Size(max = 100, message = "{user.lastName.size}")
+        @Size(max = 50, message = "{user.lastName.size}")
         String lastName,
 
         @NotBlank(message = "{sms.phone.required}")

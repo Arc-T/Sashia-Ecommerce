@@ -19,7 +19,6 @@ public class Product {
     @JoinColumn(name = "id")
     private Item item;
 
-    @Lob
     private String description;
 
 }
