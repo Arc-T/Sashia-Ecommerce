@@ -6,6 +6,7 @@ import com.sashia.ecommerce.catalog.attribute.dto.AttributeCreateRequest;
 import com.sashia.ecommerce.catalog.attribute.dto.AttributeResponse;
 import com.sashia.ecommerce.catalog.attribute.dto.AttributeSearchRequest;
 import com.sashia.ecommerce.catalog.attribute.dto.AttributeUpdateRequest;
+import com.sashia.ecommerce.catalog.attribute.dto.AttributeValueRequest;
 import com.sashia.ecommerce.catalog.category.Category;
 import com.sashia.ecommerce.catalog.category.CategoryRepository;
 import com.sashia.shared.exception.BusinessRuleException;
@@ -16,8 +17,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -34,14 +40,7 @@ class AttributeServiceImpl implements AttributeService {
                 .orElseThrow(() -> new ResourceNotFoundException("category.not.found"));
 
         Attribute attribute = AttributeMapper.toEntity(request, category);
-
-        if (request.isFilterable()) {
-            if (CollectionUtils.isEmpty(request.values()))
-                throw new BusinessRuleException("attribute.values.not.empty");
-
-            for (var value : request.values())
-                attribute.addAttributeValue(AttributeValueMapper.toEntity(value));
-        }
+        syncAttributeValues(attribute, Boolean.TRUE.equals(request.isFilterable()), request.values());
 
         return attributeRepository.save(attribute).getId();
     }
@@ -65,16 +64,7 @@ class AttributeServiceImpl implements AttributeService {
         Category category = categoryRepository.findById(request.categoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("category.not.found"));
 
-        if (request.isFilterable()) {
-            if (CollectionUtils.isEmpty(request.values()))
-                throw new BusinessRuleException("attribute.values.not.empty");
-
-            attribute.clearAttributeValues();
-
-            for (var value : request.values())
-                attribute.addAttributeValue(AttributeValueMapper.toEntity(value));
-        }
-
+        syncAttributeValues(attribute, Boolean.TRUE.equals(request.isFilterable()), request.values());
         AttributeMapper.update(attribute, request, category);
     }
 
@@ -84,6 +74,43 @@ class AttributeServiceImpl implements AttributeService {
         if (!attributeRepository.existsById(id))
             throw new ResourceNotFoundException("attribute.not.found");
         attributeRepository.deleteById(id);
+    }
+
+    /* ********************************** HELPERS ************************************* */
+
+    /**
+     * Reconciles attribute values in-place so Hibernate never inserts a duplicate before
+     * flushing orphan removals against {@code uk_attribute_values_attribute_attribute_value}.
+     */
+    private void syncAttributeValues(Attribute attribute, boolean isFilterable, List<AttributeValueRequest> rawValues) {
+        if (!isFilterable) {
+            attribute.clearAttributeValues();
+            return;
+        }
+
+        if (CollectionUtils.isEmpty(rawValues))
+            throw new BusinessRuleException("attribute.values.not.empty");
+
+        Set<String> desiredValues = rawValues.stream()
+                .map(AttributeValueRequest::value)
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (desiredValues.isEmpty())
+            throw new BusinessRuleException("attribute.values.not.empty");
+
+        attribute.getAttributeValues().removeIf(existing -> !desiredValues.contains(existing.getAttributeValue()));
+
+        Set<String> keptValues = attribute.getAttributeValues().stream()
+                .map(AttributeValue::getAttributeValue)
+                .collect(Collectors.toSet());
+
+        for (String value : desiredValues) {
+            if (!keptValues.contains(value)) {
+                attribute.addAttributeValue(AttributeValueMapper.toEntity(new AttributeValueRequest(value)));
+            }
+        }
     }
 
 }

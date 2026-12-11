@@ -156,6 +156,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/identity/role/permission/001-insert-data.yaml
   - include:
+      file: db/changelog/changes/identity/permission/002-insert-missing-permissions.yaml
+  - include:
       file: db/changelog/changes/identity/user/group/role/001-insert-data.yaml
   - include:
       file: db/changelog/changes/identity/vip/group/001-insert-data.yaml

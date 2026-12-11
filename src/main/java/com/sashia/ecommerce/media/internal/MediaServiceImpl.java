@@ -4,6 +4,7 @@ import com.sashia.ecommerce.media.Media;
 import com.sashia.ecommerce.media.MediaProperties;
 import com.sashia.ecommerce.media.MediaResourceType;
 import com.sashia.ecommerce.media.MediaService;
+import com.sashia.ecommerce.media.MediaStatus;
 import com.sashia.ecommerce.media.dto.*;
 import com.sashia.shared.exception.InvalidResourceException;
 import com.sashia.shared.exception.ResourceNotFoundException;
@@ -114,6 +115,19 @@ public class MediaServiceImpl implements MediaService {
     }
 
     @Override
+    public Map<Long, List<MediaResponse>> readByResourceIds(MediaResourceType resourceType, Collection<Long> resourceIds) {
+        if (resourceIds == null || resourceIds.isEmpty())
+            return Map.of();
+
+        Map<Long, List<MediaResponse>> grouped = new LinkedHashMap<>();
+        for (Media media : mediaRepository.findAllByResourceTypeAndResourceIdInOrderByDisplayOrderAscIdAsc(resourceType, resourceIds)) {
+            grouped.computeIfAbsent(media.getResourceId(), ignored -> new ArrayList<>())
+                    .add(MediaMapper.toDTO(media));
+        }
+        return grouped;
+    }
+
+    @Override
     public MediaContent loadContent(String slug) {
         Media media = mediaRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("media.not.found"));
@@ -152,6 +166,7 @@ public class MediaServiceImpl implements MediaService {
 
             media.setResourceType(resourceType);
             media.setResourceId(resourceId);
+            media.setStatus(MediaStatus.SAVED);
             media.setDisplayOrder(i);
         }
 

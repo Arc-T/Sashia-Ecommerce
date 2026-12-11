@@ -55,7 +55,7 @@ final class MediaMapper {
         media.setSize(size);
         media.setMimeType(mimeType);
         media.setExtension(extension);
-        media.setStatus(MediaStatus.SAVED);
+        media.setStatus(request.resourceType() == null ? MediaStatus.DRAFT : MediaStatus.SAVED);
         media.setResourceType(request.resourceType());
         media.setResourceId(request.resourceId());
         media.setDescription(request.description());

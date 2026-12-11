@@ -1,0 +1,87 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1796900000001-1
+      author: Mr.Arc-T
+      comment: Seed missing permissions for media, shop, and delivery endpoints and grant them to admin roles.
+      changes:
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'READ_ALL_MEDIA' }
+              - column: { name: description, value: 'Allows viewing all uploaded media assets' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'CREATE_MEDIA' }
+              - column: { name: description, value: 'Allows uploading new media assets' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'UPDATE_MEDIA' }
+              - column: { name: description, value: 'Allows updating and syncing media assets' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'DELETE_MEDIA' }
+              - column: { name: description, value: 'Allows deleting media assets' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'READ_ALL_SHOPS' }
+              - column: { name: description, value: 'Allows viewing all shops' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'READ_SHOP' }
+              - column: { name: description, value: 'Allows viewing shop details' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'CREATE_SHOP' }
+              - column: { name: description, value: 'Allows creating shops' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'UPDATE_SHOP' }
+              - column: { name: description, value: 'Allows updating shops and shop members' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'DELETE_SHOP' }
+              - column: { name: description, value: 'Allows deleting shops' }
+
+        - insert:
+            schemaName: identity
+            tableName: permissions
+            columns:
+              - column: { name: name, value: 'READ_ALL_DELIVERY_METHODS' }
+              - column: { name: description, value: 'Allows viewing delivery methods' }
+
+        - sql:
+            sql: >
+              INSERT INTO identity.role_permissions (role_id, permission_id)
+              SELECT r.id, p.id
+              FROM identity.roles r
+              JOIN identity.permissions p ON p.name IN (
+                'READ_ALL_MEDIA', 'CREATE_MEDIA', 'UPDATE_MEDIA', 'DELETE_MEDIA',
+                'READ_ALL_SHOPS', 'READ_SHOP', 'CREATE_SHOP', 'UPDATE_SHOP', 'DELETE_SHOP',
+                'READ_ALL_DELIVERY_METHODS'
+              )
+              WHERE r.name IN ('SHOP_OWNER', 'SUPER_ADMIN');

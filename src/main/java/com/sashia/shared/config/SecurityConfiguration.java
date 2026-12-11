@@ -40,10 +40,12 @@ public class SecurityConfiguration {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/actuator/health",
             "/actuator/health/**",
-            "/products/**",
-            "/payments/callback",
-            "/media/files/**",
-            "/media/resources/**"
+            "/payments/callback"
+    };
+
+    private static final String[] PUBLIC_GET_ENDPOINTS = {
+            "/storefront/**",
+            "/media/files/**"
     };
 
     private static final String[] PUBLIC_AUTH_ENDPOINTS = {
@@ -54,7 +56,7 @@ public class SecurityConfiguration {
             "/authentication/otp/**"
     };
 
-    @Value("${sashia.security.cors.allowed-origins:https://atrastones.com,http://localhost:5173}")
+    @Value("${sashia.security.cors.allowed-origins:https://atrastones.com,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000}")
     private List<String> allowedOrigins;
 
     @Bean
@@ -71,6 +73,7 @@ public class SecurityConfiguration {
         cors.setAllowedOrigins(allowedOrigins);
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
+        cors.setExposedHeaders(List.of("Location"));
         cors.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -95,6 +98,7 @@ public class SecurityConfiguration {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions ->

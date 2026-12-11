@@ -144,6 +144,8 @@ class AuthenticationServiceImpl implements AuthenticationService {
                 .expiresAt(validity)
                 .audience(List.of(jwtProperties.audience()))
                 .claim("uid", user.id())
+                .claim("firstName", user.firstName())
+                .claim("lastName", user.lastName())
                 .claim("vip", user.vipGroup())
                 .claim("scp", authorities)
                 .claim("amr", amr);

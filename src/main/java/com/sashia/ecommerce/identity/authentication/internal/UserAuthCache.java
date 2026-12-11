@@ -56,6 +56,8 @@ public class UserAuthCache {
         return new CachedAuthUser(
                 user.getId(),
                 user.getPhone(),
+                user.getFirstName(),
+                user.getLastName(),
                 user.getPassword(),
                 authorities,
                 user.getVipGroup().name()
@@ -65,6 +67,8 @@ public class UserAuthCache {
     public record CachedAuthUser(
             Long id,
             String username,
+            String firstName,
+            String lastName,
             String password,
             List<String> authorities,
             String vipGroup

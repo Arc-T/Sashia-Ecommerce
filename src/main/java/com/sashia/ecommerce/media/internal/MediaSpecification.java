@@ -2,6 +2,7 @@ package com.sashia.ecommerce.media.internal;
 
 import com.sashia.ecommerce.media.Media;
 import com.sashia.ecommerce.media.MediaResourceType;
+import com.sashia.ecommerce.media.MediaStatus;
 import com.sashia.ecommerce.media.dto.MediaSearchRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
@@ -12,10 +13,15 @@ final class MediaSpecification {
     }
 
     static Specification<Media> bySearch(MediaSearchRequest search) {
-        return hasResource(search.resourceType(), search.resourceId())
+        return hasStatus(search.status())
+                .and(hasResource(search.resourceType(), search.resourceId()))
                 .and(hasOwner(search.ownerId()))
                 .and(mimeTypeStartsWith(search.mimeType()))
                 .and(nameContains(search.name()));
+    }
+
+    static Specification<Media> hasStatus(MediaStatus status) {
+        return (root, _, cb) -> status == null ? null : cb.equal(root.get("status"), status);
     }
 
     static Specification<Media> hasOwner(Long ownerId) {

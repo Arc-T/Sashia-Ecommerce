@@ -4,7 +4,9 @@ import com.sashia.ecommerce.media.dto.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -38,6 +40,11 @@ public interface MediaService {
      * List all media assets attached to a given domain resource, ordered for display.
      */
     List<MediaResponse> readByResource(MediaResourceType resourceType, Long resourceId);
+
+    /**
+     * Batch-load media assets for multiple domain resources of the same type, grouped by resource identifier.
+     */
+    Map<Long, List<MediaResponse>> readByResourceIds(MediaResourceType resourceType, Collection<Long> resourceIds);
 
     /**
      * Load binary content and metadata for serving a media asset by its public slug.
