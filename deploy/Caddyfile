@@ -1,0 +1,27 @@
+api.atrastones.com {
+    encode zstd gzip
+
+    log {
+        output file /var/log/caddy/api-access.log {
+            roll_size 20mb
+            roll_keep 10
+            roll_keep_for 14d
+        }
+        format json
+    }
+
+    request_body {
+        max_size 30MB
+    }
+
+    reverse_proxy 127.0.0.1:8080 {
+        header_up Host {upstream_hostport}
+        header_up X-Real-IP {remote_host}
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        -Server
+    }
+}

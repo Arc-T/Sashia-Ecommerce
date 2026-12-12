@@ -7,6 +7,7 @@ import com.sashia.ecommerce.catalog.attribute.dto.AttributeUpdateRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -28,6 +29,11 @@ public interface AttributeService {
      * Search attributes with pagination.
      */
     Page<AttributeResponse> readAll(Pageable pageable, AttributeSearchRequest search);
+
+    /**
+     * Load all attributes and their allowed values belonging to a category.
+     */
+    List<Attribute> findAllByCategoryIdWithValues(Long categoryId);
 
     /**
      * Update an existing attribute and its values.

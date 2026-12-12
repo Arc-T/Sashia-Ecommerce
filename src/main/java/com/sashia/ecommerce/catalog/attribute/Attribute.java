@@ -30,6 +30,8 @@ public class Attribute {
 
     private Boolean isFilterable;
 
+    private Boolean isRequired = Boolean.FALSE;
+
     @Enumerated(EnumType.STRING)
     private AttributeType type;
 

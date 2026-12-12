@@ -22,6 +22,7 @@ public final class AttributeMapper {
                 attribute.getCategoryId(),
                 attribute.getType(),
                 attribute.getIsFilterable(),
+                Boolean.TRUE.equals(attribute.getIsRequired()),
                 attribute.getDescription(),
                 attribute.getCreatedAt(),
                 attribute.getUpdatedAt(),
@@ -36,6 +37,7 @@ public final class AttributeMapper {
         attribute.setName(dto.name());
         attribute.setCategory(category);
         attribute.setIsFilterable(dto.isFilterable());
+        attribute.setIsRequired(Boolean.TRUE.equals(dto.isRequired()));
         attribute.setType(dto.type());
         attribute.setDescription(dto.description());
         return attribute;
@@ -46,6 +48,7 @@ public final class AttributeMapper {
         attribute.setType(request.type());
         attribute.setDescription(request.description());
         attribute.setIsFilterable(request.isFilterable());
+        attribute.setIsRequired(Boolean.TRUE.equals(request.isRequired()));
         attribute.setCategory(category);
     }
 

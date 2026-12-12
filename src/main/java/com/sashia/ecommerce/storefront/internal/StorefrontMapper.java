@@ -90,13 +90,20 @@ public final class StorefrontMapper {
         BigDecimal discount = price != null ? price.totalDiscountAmount() : null;
         CurrencyCode currency = price != null && price.currency() != null ? price.currency() : CurrencyCode.IRR;
 
+        List<StorefrontVariantAttributeResponse> attributes = variant.attributes() == null
+                ? List.of()
+                : variant.attributes().stream()
+                .map(attr -> new StorefrontVariantAttributeResponse(attr.attributeName(), attr.value()))
+                .toList();
+
         return new StorefrontVariantResponse(
                 variant.id(),
                 variant.quantity(),
                 unitPrice,
                 finalPrice,
                 discount,
-                currency
+                currency,
+                attributes
         );
     }
 

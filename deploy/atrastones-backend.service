@@ -1,0 +1,42 @@
+[Unit]
+Description=Atra Stones Spring Boot Backend
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=atrastones
+Group=atrastones
+WorkingDirectory=/opt/atrastones
+EnvironmentFile=/etc/atrastones/backend.env
+
+# Tuned for 4 GB RAM / 2 vCPU VPS (Java 25 + Virtual Threads)
+ExecStart=/usr/bin/java \
+  -Xms256m \
+  -Xmx1024m \
+  -XX:MaxMetaspaceSize=256m \
+  -XX:+ExitOnOutOfMemoryError \
+  -Djava.security.egd=file:/dev/./urandom \
+  -jar /opt/atrastones/current.jar \
+  --spring.profiles.active=prod \
+  --spring.config.additional-location=file:/etc/atrastones/
+
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+SuccessExitStatus=143
+
+# Basic OS hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+LogsDirectory=atrastones
+LogsDirectoryMode=0750
+ReadWritePaths=/opt/atrastones/uploads /opt/atrastones/backups
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=atrastones-backend
+
+[Install]
+WantedBy=multi-user.target

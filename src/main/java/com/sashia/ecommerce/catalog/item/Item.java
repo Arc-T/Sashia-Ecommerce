@@ -20,6 +20,7 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name = "items", schema = "catalog")
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
 public class Item {
 
     @Id

@@ -1,9 +1,12 @@
 package com.sashia.ecommerce.catalog.product.internal;
 
+import com.sashia.ecommerce.catalog.attribute.Attribute;
+import com.sashia.ecommerce.catalog.attribute.internal.AttributeValue;
 import com.sashia.ecommerce.catalog.category.Category;
 import com.sashia.ecommerce.catalog.item.Item;
 import com.sashia.ecommerce.catalog.item.ItemMapper;
 import com.sashia.ecommerce.catalog.item.dto.ItemType;
+import com.sashia.ecommerce.catalog.item.internal.ItemVariantAttributeValue;
 import com.sashia.ecommerce.catalog.item.variant.ItemVariant;
 import com.sashia.ecommerce.catalog.item.variant.status.ItemVariantStatusCode;
 import com.sashia.ecommerce.catalog.product.Product;
@@ -20,10 +23,18 @@ import java.util.stream.Collectors;
 
 public final class ProductMapper {
 
+    record ResolvedAttributeValue(Attribute attribute, AttributeValue value) {
+    }
+
     private ProductMapper() {
     }
 
-    public static Product toEntity(ProductCreateRequest request, Category category, Set<Tag> tags) {
+    public static Product toEntity(
+            ProductCreateRequest request,
+            Category category,
+            Set<Tag> tags,
+            List<List<ResolvedAttributeValue>> resolvedVariantAttributes
+    ) {
         Item item = new Item();
         item.setItemType(ItemType.PRODUCT);
         item.setTitle(request.title());
@@ -31,7 +42,10 @@ public final class ProductMapper {
         item.setFeatured(request.featured());
         item.setTags(tags);
 
-        request.variants().forEach(v -> item.addItemVariant(toVariant(v)));
+        List<ProductVariantRequest> variants = request.variants();
+        for (int i = 0; i < variants.size(); i++) {
+            item.addItemVariant(toVariant(variants.get(i), resolvedVariantAttributes.get(i)));
+        }
 
         Product product = new Product();
         product.setItem(item);
@@ -42,7 +56,13 @@ public final class ProductMapper {
     /**
      * Existing variants are matched by id, new ones (id == null) are added, unlisted ones are removed.
      */
-    public static void update(Product product, ProductUpdateRequest request, Category category, Set<Tag> tags) {
+    public static void update(
+            Product product,
+            ProductUpdateRequest request,
+            Category category,
+            Set<Tag> tags,
+            List<List<ResolvedAttributeValue>> resolvedVariantAttributes
+    ) {
         Item item = product.getItem();
         item.setTitle(request.title());
         item.setCategory(category);
@@ -55,11 +75,16 @@ public final class ProductMapper {
                 .collect(Collectors.toMap(ItemVariant::getId, Function.identity()));
         Set<Long> keptIds = new HashSet<>();
 
-        for (ProductVariantRequest variantRequest : request.variants()) {
+        List<ProductVariantRequest> variants = request.variants();
+        for (int i = 0; i < variants.size(); i++) {
+            ProductVariantRequest variantRequest = variants.get(i);
+            List<ResolvedAttributeValue> attrs = resolvedVariantAttributes.get(i);
             if (variantRequest.id() == null) {
-                item.addItemVariant(toVariant(variantRequest));
+                item.addItemVariant(toVariant(variantRequest, attrs));
             } else {
-                apply(existing.get(variantRequest.id()), variantRequest);
+                ItemVariant variant = existing.get(variantRequest.id());
+                apply(variant, variantRequest);
+                syncAttributeValues(variant, attrs);
                 keptIds.add(variantRequest.id());
             }
         }
@@ -82,11 +107,12 @@ public final class ProductMapper {
         );
     }
 
-    // ================================ HELPERS ================================
+    /* ********************************** HELPERS ************************************* */
 
-    private static ItemVariant toVariant(ProductVariantRequest request) {
+    private static ItemVariant toVariant(ProductVariantRequest request, List<ResolvedAttributeValue> attrs) {
         ItemVariant variant = new ItemVariant();
         apply(variant, request);
+        syncAttributeValues(variant, attrs);
         return variant;
     }
 
@@ -95,6 +121,33 @@ public final class ProductMapper {
         variant.setCurrency(request.currency());
         variant.setStock(request.stock());
         variant.setStatus(request.stock() > 0 ? ItemVariantStatusCode.MARKETABLE : ItemVariantStatusCode.OUT_OF_STOCK);
+    }
+
+    /**
+     * Reconciles variant attribute values in-place so Hibernate never violates
+     * {@code uk_item_variant_attribute_values_item_variant_attribute_attribute_value} on update.
+     */
+    private static void syncAttributeValues(ItemVariant variant, List<ResolvedAttributeValue> desired) {
+        Set<String> desiredKeys = desired.stream()
+                .map(r -> pairKey(r.attribute().getId(), r.value().getId()))
+                .collect(Collectors.toSet());
+
+        variant.getItemVariantAttributeValues().removeIf(existing ->
+                !desiredKeys.contains(pairKey(existing.getAttribute().getId(), existing.getAttributeValue().getId())));
+
+        Set<String> keptKeys = variant.getItemVariantAttributeValues().stream()
+                .map(ivav -> pairKey(ivav.getAttribute().getId(), ivav.getAttributeValue().getId()))
+                .collect(Collectors.toSet());
+
+        for (ResolvedAttributeValue entry : desired) {
+            if (!keptKeys.contains(pairKey(entry.attribute().getId(), entry.value().getId()))) {
+                variant.addAttributeValue(entry.attribute(), entry.value());
+            }
+        }
+    }
+
+    private static String pairKey(Long attributeId, Long valueId) {
+        return attributeId + ":" + valueId;
     }
 
 }

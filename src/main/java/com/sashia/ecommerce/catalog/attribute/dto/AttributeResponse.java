@@ -11,6 +11,7 @@ public record AttributeResponse(
         Long categoryId,
         AttributeType type,
         Boolean isFilterable,
+        Boolean isRequired,
         String description,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,

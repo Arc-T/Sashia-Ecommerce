@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1797092600000-1
+      author: Mr.Arc-T
+      changes:
+        - addColumn:
+            schemaName: catalog
+            tableName: attributes
+            columns:
+              - column:
+                  name: is_required
+                  type: ${boolean.type}
+                  defaultValueBoolean: false
+                  remarks: Whether this attribute is mandatory when creating or updating a product in this category
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            schemaName: catalog
+            tableName: attributes
+            indexName: idx_attributes_is_required
+            columns:
+              - column:
+                  name: is_required

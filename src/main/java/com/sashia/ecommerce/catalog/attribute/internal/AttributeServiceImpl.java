@@ -40,7 +40,8 @@ class AttributeServiceImpl implements AttributeService {
                 .orElseThrow(() -> new ResourceNotFoundException("category.not.found"));
 
         Attribute attribute = AttributeMapper.toEntity(request, category);
-        syncAttributeValues(attribute, Boolean.TRUE.equals(request.isFilterable()), request.values());
+        boolean requiresValues = Boolean.TRUE.equals(request.isFilterable()) || Boolean.TRUE.equals(request.isRequired());
+        syncAttributeValues(attribute, requiresValues, request.values());
 
         return attributeRepository.save(attribute).getId();
     }
@@ -56,6 +57,11 @@ class AttributeServiceImpl implements AttributeService {
     }
 
     @Override
+    public List<Attribute> findAllByCategoryIdWithValues(Long categoryId) {
+        return attributeRepository.findAllByCategoryIdWithValues(categoryId);
+    }
+
+    @Override
     @Transactional
     public void update(Long id, AttributeUpdateRequest request) {
         Attribute attribute = attributeRepository.findByIdWithFullDetails(id)
@@ -64,7 +70,8 @@ class AttributeServiceImpl implements AttributeService {
         Category category = categoryRepository.findById(request.categoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("category.not.found"));
 
-        syncAttributeValues(attribute, Boolean.TRUE.equals(request.isFilterable()), request.values());
+        boolean requiresValues = Boolean.TRUE.equals(request.isFilterable()) || Boolean.TRUE.equals(request.isRequired());
+        syncAttributeValues(attribute, requiresValues, request.values());
         AttributeMapper.update(attribute, request, category);
     }
 

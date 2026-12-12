@@ -1,9 +1,15 @@
 package com.sashia.ecommerce.catalog.product;
 
 import com.jayway.jsonpath.JsonPath;
+import com.sashia.ecommerce.catalog.attribute.AttributeService;
+import com.sashia.ecommerce.catalog.attribute.dto.AttributeCreateRequest;
+import com.sashia.ecommerce.catalog.attribute.dto.AttributeResponse;
+import com.sashia.ecommerce.catalog.attribute.dto.AttributeType;
+import com.sashia.ecommerce.catalog.attribute.dto.AttributeValueRequest;
 import com.sashia.ecommerce.catalog.product.dto.ProductCreateRequest;
 import com.sashia.ecommerce.catalog.product.dto.ProductResponse;
 import com.sashia.ecommerce.catalog.product.dto.ProductUpdateRequest;
+import com.sashia.ecommerce.catalog.product.dto.ProductVariantAttributeRequest;
 import com.sashia.ecommerce.catalog.product.dto.ProductVariantRequest;
 import com.sashia.ecommerce.media.MediaResourceType;
 import com.sashia.ecommerce.media.MediaService;
@@ -45,6 +51,9 @@ class ProductControllerTest extends BaseControllerTest {
 
     @Autowired
     private ProductService productService;
+
+    @Autowired
+    private AttributeService attributeService;
 
     @Autowired
     private MediaService mediaService;
@@ -223,6 +232,74 @@ class ProductControllerTest extends BaseControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(jsonMapper().writeValueAsString(request)))
                     .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @WithMockUser(authorities = "CREATE_PRODUCT")
+        @DisplayName("Should return 422 when a required category attribute is missing")
+        void shouldReturnUnprocessable_whenRequiredAttributeMissing() throws Exception {
+            attributeService.create(new AttributeCreateRequest(
+                    "Stone Cut",
+                    PRODUCT_CATEGORY_ID,
+                    AttributeType.SELECT,
+                    true,
+                    true,
+                    "Required attribute",
+                    List.of(new AttributeValueRequest("Cabochon"))
+            ));
+
+            mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(createRequest(null))))
+                    .andExpect(status().isUnprocessableContent());
+        }
+
+        @Test
+        @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+        @WithMockUser(authorities = {"CREATE_PRODUCT", "READ_PRODUCT"})
+        @DisplayName("Should create product and persist attributes when all required category attributes are provided")
+        void shouldCreateProduct_whenRequiredAttributeProvided() throws Exception {
+            long attrId = attributeService.create(new AttributeCreateRequest(
+                    "Stone Cut",
+                    PRODUCT_CATEGORY_ID,
+                    AttributeType.SELECT,
+                    true,
+                    true,
+                    "Required attribute",
+                    List.of(new AttributeValueRequest("Cabochon"))
+            ));
+            AttributeResponse attr = attributeService.read(attrId).orElseThrow();
+            long valueId = attr.values().iterator().next().id();
+
+            var request = new ProductCreateRequest(
+                    "Amethyst Ring",
+                    PRODUCT_CATEGORY_ID,
+                    "Natural stone",
+                    false,
+                    null,
+                    List.of(new ProductVariantRequest(
+                            null,
+                            BigDecimal.valueOf(250_000),
+                            CurrencyCode.IRR,
+                            3,
+                            List.of(new ProductVariantAttributeRequest(attrId, valueId))
+                    )),
+                    null
+            );
+
+            String location = mockMvc().perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper().writeValueAsString(request)))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getHeader("Location");
+
+            mockMvc().perform(get(location))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.variants[0].attributes.length()").value(1))
+                    .andExpect(jsonPath("$.variants[0].attributes[0].attributeId").value(attrId))
+                    .andExpect(jsonPath("$.variants[0].attributes[0].attributeValueId").value(valueId))
+                    .andExpect(jsonPath("$.variants[0].attributes[0].value").value("Cabochon"));
         }
 
         @Test

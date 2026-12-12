@@ -1,5 +1,7 @@
 package com.sashia.ecommerce.catalog.item.variant;
 
+import com.sashia.ecommerce.catalog.attribute.Attribute;
+import com.sashia.ecommerce.catalog.attribute.internal.AttributeValue;
 import com.sashia.ecommerce.catalog.item.Item;
 import com.sashia.ecommerce.catalog.item.internal.ItemVariantAttributeValue;
 import com.sashia.ecommerce.catalog.item.variant.status.ItemVariantStatusCode;
@@ -56,7 +58,7 @@ public class ItemVariant implements Promotable {
 
     /* ******************************* TABLE RELATIONS ******************************** */
 
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "itemVariant")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "itemVariant", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ItemVariantAttributeValue> itemVariantAttributeValues = new LinkedHashSet<>();
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "itemVariant")
@@ -92,6 +94,14 @@ public class ItemVariant implements Promotable {
         }
         return itemVariantAttributeValues.stream()
                 .anyMatch(ivav -> ivav.getAttributeValue() != null && attributeValueIds.contains(ivav.getAttributeValue().getId()));
+    }
+
+    public void addAttributeValue(Attribute attribute, AttributeValue value) {
+        ItemVariantAttributeValue link = new ItemVariantAttributeValue();
+        link.setItemVariant(this);
+        link.setAttribute(attribute);
+        link.setAttributeValue(value);
+        itemVariantAttributeValues.add(link);
     }
 
     @Override

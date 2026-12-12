@@ -1,5 +1,8 @@
 package com.sashia.ecommerce.catalog.product.internal;
 
+import com.sashia.ecommerce.catalog.attribute.Attribute;
+import com.sashia.ecommerce.catalog.attribute.AttributeService;
+import com.sashia.ecommerce.catalog.attribute.internal.AttributeValue;
 import com.sashia.ecommerce.catalog.category.Category;
 import com.sashia.ecommerce.catalog.category.CategoryRepository;
 import com.sashia.ecommerce.catalog.item.Item;
@@ -16,6 +19,7 @@ import com.sashia.ecommerce.catalog.product.ProductService;
 import com.sashia.ecommerce.catalog.product.dto.ProductCreateRequest;
 import com.sashia.ecommerce.catalog.product.dto.ProductResponse;
 import com.sashia.ecommerce.catalog.product.dto.ProductUpdateRequest;
+import com.sashia.ecommerce.catalog.product.dto.ProductVariantAttributeRequest;
 import com.sashia.ecommerce.catalog.product.dto.ProductVariantRequest;
 import com.sashia.ecommerce.catalog.tag.Tag;
 import com.sashia.ecommerce.catalog.tag.TagService;
@@ -31,9 +35,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -45,6 +48,7 @@ public class ProductServiceImpl implements ProductService {
     private final MediaService mediaService;
     private final ItemRepository itemRepository;
     private final PromotionEngine promotionEngine;
+    private final AttributeService attributeService;
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
 
@@ -53,8 +57,9 @@ public class ProductServiceImpl implements ProductService {
     public Long create(ProductCreateRequest request) {
         Category category = findProductCategory(request.categoryId());
         Set<Tag> tags = tagService.findAllByIds(request.tagIds());
+        var resolvedAttributes = validateAndResolveVariantAttributes(category.getId(), request.variants());
 
-        Product product = productRepository.save(ProductMapper.toEntity(request, category, tags));
+        Product product = productRepository.save(ProductMapper.toEntity(request, category, tags, resolvedAttributes));
 
         syncMedia(product.getId(), request.mediaIds());
         return product.getId();
@@ -87,8 +92,9 @@ public class ProductServiceImpl implements ProductService {
         requireOwnVariants(product, request.variants());
         Category category = findProductCategory(request.categoryId());
         Set<Tag> tags = tagService.findAllByIds(request.tagIds());
+        var resolvedAttributes = validateAndResolveVariantAttributes(category.getId(), request.variants());
 
-        ProductMapper.update(product, request, category, tags);
+        ProductMapper.update(product, request, category, tags, resolvedAttributes);
 
         syncMedia(id, request.mediaIds());
     }
@@ -124,6 +130,72 @@ public class ProductServiceImpl implements ProductService {
         for (ProductVariantRequest variant : variants)
             if (variant.id() != null && !ownIds.contains(variant.id()))
                 throw new ResourceNotFoundException("product.variant.not.found");
+    }
+
+    /**
+     * Validates that every variant provides all mandatory attributes for the category and that
+     * every supplied attribute and attribute value belongs to the category and attribute respectively.
+     */
+    private List<List<ProductMapper.ResolvedAttributeValue>> validateAndResolveVariantAttributes(
+            Long categoryId,
+            List<ProductVariantRequest> variants
+    ) {
+        List<Attribute> categoryAttributes = attributeService.findAllByCategoryIdWithValues(categoryId);
+
+        Map<Long, Attribute> attributesById = categoryAttributes.stream()
+                .collect(Collectors.toMap(Attribute::getId, Function.identity()));
+
+        Map<Long, Map<Long, AttributeValue>> valuesByAttributeId = new HashMap<>();
+        Set<Long> requiredAttributeIds = new HashSet<>();
+
+        for (Attribute attribute : categoryAttributes) {
+            if (Boolean.TRUE.equals(attribute.getIsRequired())) {
+                requiredAttributeIds.add(attribute.getId());
+            }
+            Map<Long, AttributeValue> valueMap = attribute.getAttributeValues() == null
+                    ? Map.of()
+                    : attribute.getAttributeValues().stream()
+                    .collect(Collectors.toMap(AttributeValue::getId, Function.identity()));
+            valuesByAttributeId.put(attribute.getId(), valueMap);
+        }
+
+        List<List<ProductMapper.ResolvedAttributeValue>> resolvedPerVariant = new ArrayList<>(variants.size());
+
+        for (ProductVariantRequest variant : variants) {
+            List<ProductVariantAttributeRequest> requested = variant.attributes() == null
+                    ? List.of()
+                    : variant.attributes();
+
+            Set<Long> providedAttributeIds = new HashSet<>();
+            Set<String> seenPairs = new HashSet<>();
+            List<ProductMapper.ResolvedAttributeValue> resolved = new ArrayList<>(requested.size());
+
+            for (ProductVariantAttributeRequest entry : requested) {
+                Attribute attribute = attributesById.get(entry.attributeId());
+                if (attribute == null) {
+                    throw new BusinessRuleException("product.attribute.invalid");
+                }
+                AttributeValue value = valuesByAttributeId
+                        .getOrDefault(entry.attributeId(), Map.of())
+                        .get(entry.attributeValueId());
+                if (value == null) {
+                    throw new BusinessRuleException("product.attribute.value.invalid");
+                }
+
+                providedAttributeIds.add(attribute.getId());
+                if (seenPairs.add(attribute.getId() + ":" + value.getId())) {
+                    resolved.add(new ProductMapper.ResolvedAttributeValue(attribute, value));
+                }
+            }
+
+            if (!providedAttributeIds.containsAll(requiredAttributeIds)) {
+                throw new BusinessRuleException("product.attribute.required");
+            }
+
+            resolvedPerVariant.add(resolved);
+        }
+
+        return resolvedPerVariant;
     }
 
 }

@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface AttributeRepository extends JpaRepository<Attribute, Long>, JpaSpecificationExecutor<Attribute> {
@@ -23,5 +24,12 @@ public interface AttributeRepository extends JpaRepository<Attribute, Long>, Jpa
             WHERE a.id = :id
             """)
     Optional<Attribute> findByIdWithValues(Long id);
+
+    @Query("""
+            SELECT DISTINCT a FROM Attribute a
+                     LEFT JOIN FETCH a.attributeValues
+            WHERE a.category.id = :categoryId
+            """)
+    List<Attribute> findAllByCategoryIdWithValues(Long categoryId);
 
 }
