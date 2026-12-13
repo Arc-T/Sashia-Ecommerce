@@ -135,6 +135,23 @@ jobs:
           echo "Port configured: $VPS_PORT"
           echo "User configured: $([ -n "$VPS_USER" ] && echo YES || echo NO)"
 
+      - name: Diagnose VPS network connection
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          set -u
+
+          echo "Checking VPS connectivity..."
+          echo "Host configured: $([ -n "$VPS_HOST" ] && echo YES || echo NO)"
+          echo "Port configured: $VPS_PORT"
+
+          echo "DNS resolution:"
+          getent hosts "$VPS_HOST" || true
+
+          echo "Testing TCP connection:"
+          nc -vz -w 10 "$VPS_HOST" "$VPS_PORT"
+
       - name: Upload JAR & deploy script to VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
