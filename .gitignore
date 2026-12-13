@@ -36,7 +36,7 @@ logs/
 ### Media ###
 uploads/*
 
-graphify-out/**
+graphify-out
 
 db/postgresql.yaml
 
