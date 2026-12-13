@@ -2,12 +2,13 @@
 set -euo pipefail
 
 RELEASE_JAR="${1:?Usage: deploy.sh <jar-filename>}"
-APP_DIR="/opt/atrastones"
+APP_DIR="/opt/sashia"
 RELEASES_DIR="${APP_DIR}/releases"
 BACKUPS_DIR="${APP_DIR}/backups"
 CURRENT_LINK="${APP_DIR}/current.jar"
 NEW_JAR="${RELEASES_DIR}/${RELEASE_JAR}"
-SERVICE_NAME="atrastones-backend"
+SERVICE_NAME="sashia"
+ENV_FILE="/etc/sashia/sashia.env"
 HEALTH_URL="http://127.0.0.1:8080/actuator/health"
 KEEP_RELEASES=5
 KEEP_BACKUPS=14
@@ -19,11 +20,16 @@ fi
 
 # 1. Pre-deploy PostgreSQL backup (safety net before Liquibase runs)
 mkdir -p "$BACKUPS_DIR"
-if [[ -f /etc/atrastones/backend.env ]]; then
+if [[ -r "$ENV_FILE" ]]; then
   set -a
-  # shellcheck disable=SC1091
-  source /etc/atrastones/backend.env
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
   set +a
+fi
+
+if [[ -z "${DB_NAME:-}" && -n "${DB_URL:-}" ]]; then
+  DB_NAME="${DB_URL##*/}"
+  DB_NAME="${DB_NAME%%\?*}"
 fi
 
 if [[ -n "${DB_NAME:-}" && -n "${DB_USERNAME:-}" && -n "${DB_PASSWORD:-}" ]]; then

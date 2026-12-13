@@ -51,8 +51,9 @@ jobs:
           chmod +x mvnw
           ./mvnw -B -DskipTests package
           JAR_PATH=$(ls target/*.jar | grep -v -- '-plain\.jar$' | head -n 1)
+          APP_VERSION=$(./mvnw -q -DforceStdout help:evaluate -Dexpression=project.version)
           echo "JAR_PATH=${JAR_PATH}" >> "$GITHUB_ENV"
-          echo "RELEASE_JAR=backend-${GITHUB_SHA::7}.jar" >> "$GITHUB_ENV"
+          echo "RELEASE_JAR=backend-${APP_VERSION}-${GITHUB_SHA::7}.jar" >> "$GITHUB_ENV"
 
       - name: Configure SSH
         env:
@@ -72,8 +73,8 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          scp -i ~/.ssh/id_deploy -P "$VPS_PORT" "$JAR_PATH" "${VPS_USER}@${VPS_HOST}:/opt/atrastones/releases/${RELEASE_JAR}"
-          scp -i ~/.ssh/id_deploy -P "$VPS_PORT" deploy/deploy.sh "${VPS_USER}@${VPS_HOST}:/opt/atrastones/deploy.sh"
+          scp -i ~/.ssh/id_deploy -P "$VPS_PORT" "$JAR_PATH" "${VPS_USER}@${VPS_HOST}:/opt/sashia/releases/${RELEASE_JAR}"
+          scp -i ~/.ssh/id_deploy -P "$VPS_PORT" deploy/deploy.sh "${VPS_USER}@${VPS_HOST}:/opt/sashia/deploy.sh"
 
       - name: Activate release & verify health
         env:
@@ -82,4 +83,4 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
           ssh -i ~/.ssh/id_deploy -p "$VPS_PORT" "${VPS_USER}@${VPS_HOST}" \
-            "chmod +x /opt/atrastones/deploy.sh && /opt/atrastones/deploy.sh '${RELEASE_JAR}'"
+            "sed -i 's/\r$//' /opt/sashia/deploy.sh && chmod +x /opt/sashia/deploy.sh && /opt/sashia/deploy.sh '${RELEASE_JAR}'"
