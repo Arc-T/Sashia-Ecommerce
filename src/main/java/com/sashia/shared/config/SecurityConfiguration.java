@@ -45,7 +45,8 @@ public class SecurityConfiguration {
 
     private static final String[] PUBLIC_GET_ENDPOINTS = {
             "/storefront/**",
-            "/media/files/**"
+            "/media/files/**",
+            "/media/resources/**"
     };
 
     private static final String[] PUBLIC_AUTH_ENDPOINTS = {
