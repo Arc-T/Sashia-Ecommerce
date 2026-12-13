@@ -10,7 +10,7 @@ spring:
     import: classpath:bank/zarinpal.yaml
 
   datasource:
-    url: jdbc:h2:mem:test_db;MODE=MySQL
+    url: jdbc:h2:mem:test_${random.uuid};MODE=MySQL
     username: root
     password: 1234
 
