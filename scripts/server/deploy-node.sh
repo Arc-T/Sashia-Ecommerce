@@ -46,6 +46,25 @@ rm -rf "${RELEASE_DIR}"
 mkdir -p "${RELEASE_DIR}"
 tar -xzf "${ARCHIVE_PATH}" -C "${RELEASE_DIR}"
 rm -f "${ARCHIVE_PATH}"
+
+# Hoist pnpm transitive packages when standalone bundle was archived from Windows
+if [[ -d "${RELEASE_DIR}/node_modules/.pnpm" ]]; then
+    for pkg_dir in "${RELEASE_DIR}"/node_modules/.pnpm/*/node_modules/*; do
+        [[ -e "${pkg_dir}" ]] || continue
+        name="$(basename "${pkg_dir}")"
+        if [[ "${name}" == @* ]]; then
+            mkdir -p "${RELEASE_DIR}/node_modules/${name}"
+            for scoped in "${pkg_dir}"/*; do
+                [[ -e "${scoped}" ]] || continue
+                sname="$(basename "${scoped}")"
+                [[ -e "${RELEASE_DIR}/node_modules/${name}/${sname}" ]] || ln -s "${scoped}" "${RELEASE_DIR}/node_modules/${name}/${sname}"
+            done
+        else
+            [[ -e "${RELEASE_DIR}/node_modules/${name}" ]] || ln -s "${pkg_dir}" "${RELEASE_DIR}/node_modules/${name}"
+        fi
+    done
+fi
+
 chown -R root:apps "${RELEASE_DIR}"
 chmod -R a+rX "${RELEASE_DIR}"
 

@@ -9,7 +9,7 @@ See [docs/SERVER_ARCHITECTURE.md](docs/SERVER_ARCHITECTURE.md) for the full mult
 ## Local Development
 
 ```powershell
-# Run locally (dev profile)
+# Run locally (dev profile, port 8080)
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
 
 # Run tests
@@ -21,13 +21,29 @@ See [docs/SERVER_ARCHITECTURE.md](docs/SERVER_ARCHITECTURE.md) for the full mult
 
 ---
 
-## Deployment (Bare-Metal Ubuntu VPS, SSH Key + Scripts)
+## Production Architecture & Server Paths
 
-No Docker, no WSL, and no GitHub Actions required. Deploys run directly from Windows PowerShell over SSH key authentication using reusable server scripts in `/srv/scripts/`.
+| Item | Value / Path |
+|---|---|
+| **Domain** | `https://api.atrastones.ir` |
+| **Runtime** | Temurin JRE 25 (`/usr/bin/java`), `-Xms256m -Xmx1024m`, `MemoryMax=1400M` |
+| **Bind Address** | `127.0.0.1:8081` (loopback only, fronted by Caddy) |
+| **Systemd Service** | `/etc/systemd/system/atrastones-backend.service` (`User=apps`, `Group=apps`) |
+| **Active Release Symlink** | `/srv/atrastones/backend/current.jar` |
+| **Releases Directory** | `/srv/atrastones/backend/releases/` *(last 3 kept)* |
+| **Persistent Uploads (`MEDIA_ROOT`)** | `/srv/atrastones/backend/uploads/` |
+| **Prod Config & Secrets** | `/etc/apps/atrastones/application-prod.yaml`, `/etc/apps/atrastones/backend.env` (`chmod 640 root:apps`) |
+| **Application Logs (Logback)** | `/var/log/apps/atrastones/backend/app.log` (INFO+, 300 MB cap) & `error.log` (ERROR, 200 MB cap) |
+| **Caddy Config & Access Log** | `/etc/caddy/sites/atrastones-backend.caddy` → `/var/log/apps/atrastones/caddy/backend-access.log` |
+| **PostgreSQL** | Local `127.0.0.1:5432`, database `atrastones`, owner `mihan` |
+| **DB Backups Directory** | `/var/backups/atrastones/postgres/` |
+| **Shared VPS Scripts** | `/srv/scripts/` (`init-server.sh`, `setup-service.sh`, `deploy-jar.sh`, `deploy-node.sh`, `deploy-static.sh`) |
 
-### 1. SSH Key Setup (One-Time on Local Machine)
+---
 
-A dedicated passwordless deploy key (`~/.ssh/atrastones_deploy_ed25519`) is configured in `~/.ssh/config`:
+## Deployment (Windows PowerShell + SSH Key)
+
+No Docker, no WSL, and no GitHub Actions required. Deploys run from Windows PowerShell over a dedicated passwordless SSH key (`~/.ssh/atrastones_deploy_ed25519`) configured in `~/.ssh/config` as `atrastones-vps`:
 
 ```sshconfig
 Host atrastones-vps
@@ -37,27 +53,25 @@ Host atrastones-vps
     IdentitiesOnly yes
 ```
 
-Test connectivity:
+### Every Deploy (2 commands from `Backend/`)
 
 ```powershell
-ssh atrastones-vps "whoami"
+# 1. Build fat JAR locally
+.\mvnw.cmd clean package -DskipTests
+
+# 2. Upload + atomic symlink swap + restart + 60s health check (auto-rolls back on failure)
+.\scripts\deploy.ps1
 ```
 
-### 2. Server Scripts (`/srv/scripts/`)
+Optional flags:
 
-Source copies live in [scripts/server/](scripts/server/) and are installed to `/srv/scripts/` on the VPS:
+```powershell
+.\scripts\deploy.ps1 -Jar .\target\ecommerce-1.0.0.jar -Project atrastones -Component backend -Port 8081
+```
 
-| Script | Purpose |
-|---|---|
-| `init-server.sh` | One-time base setup: creates `apps` user, `/srv`, `/etc/apps`, `/var/log/apps`, `/var/backups`, and modular Caddy `import /etc/caddy/sites/*.caddy` |
-| `setup-service.sh` | Idempotently provisions any project component (`jar`, `bun`, `node`, or `static`): folders, env file, systemd unit with `MemoryMax`, and Caddy site config |
-| `deploy-jar.sh` | Atomic `current.jar` symlink swap, systemd restart, 60s health check, automatic rollback on failure, keeps last 3 releases |
-| `deploy-node.sh` | Extracts `.tar.gz` Node/Next.js standalone release, atomic `current` swap, restart, health check + rollback, keeps last 3 |
-| `deploy-static.sh` | Extracts `.tar.gz` (or directory) static SPA release, atomic `current` swap, keeps last 3 |
+### One-Time Provisioning (For Any New Project/Component)
 
-### 3. Provisioning a Project / Component on the VPS
-
-Run once per component via SSH:
+Source copies of all server scripts live in [scripts/server/](scripts/server/) and are installed at `/srv/scripts/`:
 
 ```bash
 # Backend (Spring Boot JAR)
@@ -76,48 +90,40 @@ sudo /srv/scripts/setup-service.sh \
   --domain atrastones.ir --port 3001 --mem-max 384M
 ```
 
-Then fill in production secrets in `/etc/apps/<project>/<component>.env` (and optional `/etc/apps/<project>/application-prod.yaml` for Spring Boot).
+---
 
-### 4. Deploying the Backend from Windows
+## Production Operations & Troubleshooting
 
-1. Build the JAR manually:
-   ```powershell
-   .\mvnw.cmd clean package -DskipTests
-   ```
-2. Upload & activate atomically (no build step, uses SSH key):
-   ```powershell
-   .\scripts\deploy.ps1
-   ```
-
-Optional flags:
+All commands below can be run directly from your local Windows PowerShell via `ssh atrastones-vps "..."`:
 
 ```powershell
-.\scripts\deploy.ps1 -Jar .\target\ecommerce-0.0.1-SNAPSHOT.jar -Project atrastones -Component backend -Port 8081
-```
-
-### 5. Useful Server Commands
-
-```bash
 # Service status & restart
-sudo systemctl status 'atrastones-*'
-sudo systemctl restart atrastones-backend
-
-# Live logs (separated per project & component)
-tail -f /var/log/apps/atrastones/backend/app.log
-tail -f /var/log/apps/atrastones/backend/error.log
-tail -f /var/log/apps/atrastones/caddy/api-access.log
-sudo journalctl -u atrastones-backend -n 100 --no-pager
+ssh atrastones-vps "sudo systemctl status atrastones-backend --no-pager"
+ssh atrastones-vps "sudo systemctl restart atrastones-backend"
 
 # Health check
-curl -i http://127.0.0.1:8081/actuator/health
+ssh atrastones-vps "curl -i http://127.0.0.1:8081/actuator/health"
 
-# Manual rollback (re-activate any previous JAR in releases/)
-ls -la /srv/atrastones/backend/releases/
-sudo /srv/scripts/deploy-jar.sh atrastones backend <previous-jar-filename>
+# Live logs (separated app, error, and HTTP access logs)
+ssh atrastones-vps "tail -f /var/log/apps/atrastones/backend/app.log"
+ssh atrastones-vps "tail -f /var/log/apps/atrastones/backend/error.log"
+ssh atrastones-vps "tail -f /var/log/apps/atrastones/caddy/backend-access.log"
+ssh atrastones-vps "sudo journalctl -u atrastones-backend -n 100 --no-pager"
+
+# Edit production secrets & reload
+ssh -t atrastones-vps "sudo nano /etc/apps/atrastones/backend.env"
+ssh atrastones-vps "sudo systemctl restart atrastones-backend"
+
+# Manual rollback to a previous release
+ssh atrastones-vps "ls -lt /srv/atrastones/backend/releases/"
+ssh atrastones-vps "sudo /srv/scripts/deploy-jar.sh atrastones backend <previous-jar-filename>"
 
 # Validate & reload Caddy after manual edits
-sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+ssh atrastones-vps "sudo runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy"
+
+# Preview locally via SSH tunnel (http://localhost:8081/actuator/health)
+ssh -N -L 8081:127.0.0.1:8081 atrastones-vps
 
 # Check RAM & disk usage
-free -h && df -h /
+ssh atrastones-vps "free -h && df -h /"
 ```
