@@ -1,5 +1,6 @@
 package com.sashia.ecommerce.billing.payment.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record PaymentDTO(
@@ -7,7 +8,7 @@ public record PaymentDTO(
         Long userId,
         Long orderId,
         PaymentMethod paymentMethod,
-        Long amount,
+        BigDecimal amount,
         PaymentStatus status,
         String authority,
         String referenceId,

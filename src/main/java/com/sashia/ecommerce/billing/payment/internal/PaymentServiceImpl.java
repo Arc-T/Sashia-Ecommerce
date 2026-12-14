@@ -154,7 +154,7 @@ public class PaymentServiceImpl implements PaymentService {
             throw new BusinessRuleException("payment.status.not.pending");
         }
 
-        if (payment.getAmount() != request.amount()) {
+        if (!Objects.equals(payment.getAmount(), request.amount())) {
             throw new BusinessRuleException("payment.amount.mismatch");
         }
 

@@ -8,6 +8,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
@@ -24,7 +26,7 @@ class ZarinpalGatewayTest {
                 new PaymentInitiateRequest(
                         PaymentGatewayType.ZARINPAL,
                         1L,
-                        10_000L,
+                        new BigDecimal(10_000),
                         "sandbox test",
                         "http://localhost:8080/payments/callback",
                         "09121234567",
