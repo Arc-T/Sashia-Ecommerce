@@ -1,67 +1,123 @@
-## Deployment
+# Atrastones Backend
 
-### Automatic Deploy (GitHub Actions)
+Spring Boot **4.1.1** / Java **25** modular monolith with JPA, Liquibase, and PostgreSQL.
 
-Pushing to `main` triggers [ci-cd.yml](.github/workflows/ci-cd.yml):
-1. Runs `./mvnw -B test -Dspring.jpa.hibernate.ddl-auto=validate` on GitHub's Ubuntu runner (Java 25, H2).
-2. Builds the fat JAR as `backend-<version>-<git-sha>.jar`, uploads it and `deploy/deploy.sh` to `/opt/sashia/`, and runs `deploy.sh` (pre-deploy DB backup → atomic symlink swap → restart → health check → auto-rollback on failure).
-
-Required GitHub repository secrets (**Settings → Secrets and variables → Actions**):
-- `VPS_HOST` — server IP
-- `VPS_USER` — SSH login user (e.g. `root`)
-- `VPS_SSH_KEY` — private SSH key whose public key is in `~/.ssh/authorized_keys` on the server
-- `VPS_PORT` *(optional, defaults to `22`)*
-
-### Server Commands (Ubuntu)
-
-```bash
-# Live logs
-journalctl -u sashia -f
-tail -f /var/log/atrastones/app.log
-
-# Service status & restart
-systemctl status sashia
-systemctl restart sashia
-
-# Health check
-curl -i http://127.0.0.1:8080/actuator/health
-
-# Manual release activation (if JAR is already in /opt/sashia/releases/)
-/opt/sashia/deploy.sh <jar-filename>
-
-# Manual DB backup
-/usr/local/bin/sashia-db-backup.sh
-
-# Reload Caddy after editing /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
-
-# Check RAM usage
-free -h
-```
-
-### Server Setup Summary (Ubuntu — 4 GB RAM, 2 Cores, No Docker)
-
-- **Stack:** Caddy (reverse proxy + auto-HTTPS on `80`/`443`) → `systemd` (`sashia.service`, Temurin 25 JRE on `127.0.0.1:8080`) → PostgreSQL (`127.0.0.1:5432`)
-- **System & Memory:**
-  - 2 GB swapfile (`/swapfile`) as OOM safety net
-  - Non-root service user: `sashia` (`--shell /usr/sbin/nologin`)
-  - JVM limits: `-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError`
-  - PostgreSQL tuning (`/etc/postgresql/<ver>/main/conf.d/99-sashia-tuning.conf`): `shared_buffers = 512MB`, `effective_cache_size = 1536MB`, `work_mem = 8MB`, `max_connections = 50`, `listen_addresses = 'localhost'`
-- **Key Paths on Server:**
-  - `/opt/sashia/releases/` — versioned fat JARs (last 5 kept)
-  - `/opt/sashia/current.jar` — symlink to active release
-  - `/opt/sashia/deploy.sh` — pre-deploy backup, atomic swap, restart, 60s health check + auto-rollback
-  - `/opt/sashia/backups/` — pre-deploy `pg_dump` backups (last 14 kept)
-  - `/etc/sashia/application-prod.yaml` — external Spring prod config
-  - `/etc/sashia/sashia.env` — production secrets & environment variables (`chmod 640`, `root:sashia`)
-  - `/etc/systemd/system/sashia.service` — `systemd` unit
-  - `/etc/caddy/Caddyfile` — Caddy reverse proxy (30 MB max upload body, gzip/zstd)
-  - `/var/lib/sashia/uploads/` — persistent media uploads (`MEDIA_ROOT`)
-  - `/var/log/atrastones/` — Logback `app.log` & `error.log`
-  - `/var/backups/sashia/` — daily 03:30 AM `pg_dump` backups via `/etc/cron.d/sashia-db-backup` (last 14 days kept)
-- **Networking & Security:**
-  - UFW allows only `22`, `80`, `443`
-  - Spring Boot (`8080`) and PostgreSQL (`5432`) are bound to `127.0.0.1` only
-  - Remote DB access (Navicat) uses an **SSH Tunnel** over port `22` to `127.0.0.1:5432` as `sashia` (`SUPERUSER`)
+See [docs/SERVER_ARCHITECTURE.md](docs/SERVER_ARCHITECTURE.md) for the full multi-project bare-metal Ubuntu VPS architecture.
 
 ---
+
+## Local Development
+
+```powershell
+# Run locally (dev profile)
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
+
+# Run tests
+.\mvnw.cmd test
+
+# Build fat JAR manually for deployment
+.\mvnw.cmd clean package -DskipTests
+```
+
+---
+
+## Deployment (Bare-Metal Ubuntu VPS, SSH Key + Scripts)
+
+No Docker, no WSL, and no GitHub Actions required. Deploys run directly from Windows PowerShell over SSH key authentication using reusable server scripts in `/srv/scripts/`.
+
+### 1. SSH Key Setup (One-Time on Local Machine)
+
+A dedicated passwordless deploy key (`~/.ssh/atrastones_deploy_ed25519`) is configured in `~/.ssh/config`:
+
+```sshconfig
+Host atrastones-vps
+    HostName <VPS_IP>
+    User mihan
+    IdentityFile ~/.ssh/atrastones_deploy_ed25519
+    IdentitiesOnly yes
+```
+
+Test connectivity:
+
+```powershell
+ssh atrastones-vps "whoami"
+```
+
+### 2. Server Scripts (`/srv/scripts/`)
+
+Source copies live in [scripts/server/](scripts/server/) and are installed to `/srv/scripts/` on the VPS:
+
+| Script | Purpose |
+|---|---|
+| `init-server.sh` | One-time base setup: creates `apps` user, `/srv`, `/etc/apps`, `/var/log/apps`, `/var/backups`, and modular Caddy `import /etc/caddy/sites/*.caddy` |
+| `setup-service.sh` | Idempotently provisions any project component (`jar`, `bun`, `node`, or `static`): folders, env file, systemd unit with `MemoryMax`, and Caddy site config |
+| `deploy-jar.sh` | Atomic `current.jar` symlink swap, systemd restart, 60s health check, automatic rollback on failure, keeps last 3 releases |
+| `deploy-node.sh` | Extracts `.tar.gz` Node/Next.js standalone release, atomic `current` swap, restart, health check + rollback, keeps last 3 |
+| `deploy-static.sh` | Extracts `.tar.gz` (or directory) static SPA release, atomic `current` swap, keeps last 3 |
+
+### 3. Provisioning a Project / Component on the VPS
+
+Run once per component via SSH:
+
+```bash
+# Backend (Spring Boot JAR)
+sudo /srv/scripts/setup-service.sh \
+  --project atrastones --component backend --type jar \
+  --domain api.atrastones.ir --port 8081 --xmx 1024m --mem-max 1400M
+
+# Admin (Static SPA)
+sudo /srv/scripts/setup-service.sh \
+  --project atrastones --component admin --type static \
+  --domain admin.atrastones.ir
+
+# Customer (Next.js standalone on Bun)
+sudo /srv/scripts/setup-service.sh \
+  --project atrastones --component customer --type bun \
+  --domain atrastones.ir --port 3001 --mem-max 384M
+```
+
+Then fill in production secrets in `/etc/apps/<project>/<component>.env` (and optional `/etc/apps/<project>/application-prod.yaml` for Spring Boot).
+
+### 4. Deploying the Backend from Windows
+
+1. Build the JAR manually:
+   ```powershell
+   .\mvnw.cmd clean package -DskipTests
+   ```
+2. Upload & activate atomically (no build step, uses SSH key):
+   ```powershell
+   .\scripts\deploy.ps1
+   ```
+
+Optional flags:
+
+```powershell
+.\scripts\deploy.ps1 -Jar .\target\ecommerce-0.0.1-SNAPSHOT.jar -Project atrastones -Component backend -Port 8081
+```
+
+### 5. Useful Server Commands
+
+```bash
+# Service status & restart
+sudo systemctl status 'atrastones-*'
+sudo systemctl restart atrastones-backend
+
+# Live logs (separated per project & component)
+tail -f /var/log/apps/atrastones/backend/app.log
+tail -f /var/log/apps/atrastones/backend/error.log
+tail -f /var/log/apps/atrastones/caddy/api-access.log
+sudo journalctl -u atrastones-backend -n 100 --no-pager
+
+# Health check
+curl -i http://127.0.0.1:8081/actuator/health
+
+# Manual rollback (re-activate any previous JAR in releases/)
+ls -la /srv/atrastones/backend/releases/
+sudo /srv/scripts/deploy-jar.sh atrastones backend <previous-jar-filename>
+
+# Validate & reload Caddy after manual edits
+sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+
+# Check RAM & disk usage
+free -h && df -h /
+```

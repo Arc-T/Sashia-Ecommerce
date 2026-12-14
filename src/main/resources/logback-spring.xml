@@ -3,7 +3,7 @@
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
-    <springProperty scope="context" name="LOG_DIR" source="LOG_DIR" defaultValue="/var/log/atrastones"/>
+    <springProperty scope="context" name="LOG_DIR" source="logging.file.path" defaultValue="/var/log/apps/atrastones/backend"/>
     <property name="FILE_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"/>
 
     <!-- Local dev & tests: console only -->
@@ -47,7 +47,6 @@
         </appender>
 
         <root level="INFO">
-            <appender-ref ref="CONSOLE"/>
             <appender-ref ref="APP_FILE"/>
             <appender-ref ref="ERROR_FILE"/>
         </root>
